@@ -1,0 +1,11 @@
+[project]
+name = "medsupply-ai-engine"
+version = "0.1.0"
+description = "Stateless stockout and expiry intelligence engine for Project MedSupply."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore:Using .httpx. with .starlette.testclient. is deprecated",
+]
