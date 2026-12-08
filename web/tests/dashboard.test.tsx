@@ -110,6 +110,24 @@ describe("dashboard forecast view", () => {
     expect(within(wasteRow as HTMLElement).getByText("34.6")).toBeVisible();
   });
 
+  it("renders DOI runway against lead time and ranked recommendations with explanations", async () => {
+    stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    expect(await screen.findByRole("img", { name: /doi runway vs. lead time/i })).toBeVisible();
+    const recommendations = await screen.findByRole("list", {
+      name: /ranked ai recommendations/i,
+    });
+    const items = within(recommendations).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Lateral transfer · Facility B → Facility A");
+    expect(items[0]).toHaveTextContent("Why");
+    expect(items[0]).toHaveTextContent("Affected");
+    expect(items[0]).toHaveTextContent("Expected outcome");
+    expect(items[2]).toHaveTextContent("Procurement order · Facility A");
+  });
+
   it("announces a loading state before the engine responds", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
 

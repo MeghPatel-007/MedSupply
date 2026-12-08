@@ -1,0 +1,93 @@
+import { ArrowRightLeft, ShoppingCart } from "lucide-react";
+
+import type { AnalysisResponse, Explanation } from "@/lib/types";
+
+function ExplanationFields({ explanation }: { explanation: Explanation | null }) {
+  return (
+    <dl className="mt-4 grid gap-3 text-caption sm:grid-cols-3">
+      <div>
+        <dt className="label-mono text-graphite">Why</dt>
+        <dd className="mt-1 text-abyssal-ink">
+          {explanation?.why ?? "Forecast indicates a supply risk."}
+        </dd>
+      </div>
+      <div>
+        <dt className="label-mono text-graphite">Affected</dt>
+        <dd className="mt-1 text-abyssal-ink">
+          {explanation
+            ? `${explanation.affected_facilities.join(", ")} · ${explanation.affected_medicines.join(", ")}`
+            : "Facility and medicine in this recommendation"}
+        </dd>
+      </div>
+      <div>
+        <dt className="label-mono text-graphite">Expected outcome</dt>
+        <dd className="mt-1 text-abyssal-ink">
+          {explanation?.expected_outcome ?? "Review recommendation before approval."}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function Recommendations({ analysis }: { analysis: AnalysisResponse }) {
+  const recommendations = [
+    ...analysis.transfers.map((transfer) => ({
+      key: transfer.transfer_id,
+      rank: transfer.rank,
+      title: `Lateral transfer · ${transfer.donor_facility_name} → ${transfer.recipient_facility_name}`,
+      detail: `${transfer.quantity.toFixed(1)} units · ${transfer.medicine_name}`,
+      explanation: transfer.explanation,
+      icon: ArrowRightLeft,
+    })),
+    ...analysis.procurement_orders.map((order, index) => ({
+      key: order.order_id,
+      rank: analysis.transfers.length + index + 1,
+      title: `Procurement order · ${order.facility_name}`,
+      detail: `${order.order_qty.toFixed(1)} units · ${order.medicine_name}`,
+      explanation: order.explanation,
+      icon: ShoppingCart,
+    })),
+  ];
+
+  return (
+    <section
+      aria-labelledby="recommendations-title"
+      className="rounded-card border border-lichen bg-paper p-6"
+    >
+      <h2 id="recommendations-title" className="label-mono text-abyssal-ink">
+        AI Recommendations &amp; Explanations
+      </h2>
+      {recommendations.length ? (
+        <ol aria-label="Ranked AI recommendations" className="mt-5 space-y-3">
+          {recommendations.map((recommendation) => {
+            const Icon = recommendation.icon;
+            return (
+              <li
+                key={recommendation.key}
+                className="rounded-card border border-lichen bg-tissue p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-lichen bg-paper font-mono text-caption text-abyssal-ink">
+                    {String(recommendation.rank).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="flex items-center gap-2 text-body text-abyssal-ink">
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      {recommendation.title}
+                    </h3>
+                    <p className="mt-1 font-mono text-caption text-graphite">
+                      {recommendation.detail}
+                    </p>
+                    <ExplanationFields explanation={recommendation.explanation} />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="mt-5 text-body text-graphite">No transfer or procurement recommendations.</p>
+      )}
+    </section>
+  );
+}

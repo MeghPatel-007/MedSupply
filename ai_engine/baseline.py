@@ -8,6 +8,10 @@ Calibrated around the Medicine X scenario in PRD section 4:
 
 Medicines Y (cold chain) and Z are calm at a 1.0 Surge Multiplier and cross their
 stockout thresholds as the multiplier rises, so the what-if simulation is meaningful.
+
+Facility C has no cold-chain equipment, so it can never receive or donate Medicine Y.
+That keeps the FR-3 cold-chain constraint live: C's Medicine Y deficit has to be
+procured rather than transferred.
 """
 
 from ai_engine.schemas import (
@@ -22,7 +26,7 @@ from ai_engine.schemas import (
 FACILITIES = [
     Facility(id="A", name="Facility A", has_cold_chain=True),
     Facility(id="B", name="Facility B", has_cold_chain=True),
-    Facility(id="C", name="Facility C", has_cold_chain=True),
+    Facility(id="C", name="Facility C", has_cold_chain=False),
 ]
 
 MEDICINES = [
@@ -119,6 +123,16 @@ INVENTORY = [
 ]
 
 PARAMETERS = ForecastParameters()
+
+# FR-3 transfer cost and shelf-life budget for the simulated road network.
+# Symmetric because every transfer uses the same road in either direction.
+TRANSIT_DAYS = 1.0
+UNKNOWN_DISTANCE_KM = 999.0
+FACILITY_DISTANCES: dict[frozenset[str], float] = {
+    frozenset(("A", "B")): 45.0,
+    frozenset(("B", "C")): 60.0,
+    frozenset(("A", "C")): 105.0,
+}
 
 
 def baseline() -> BaselineResponse:

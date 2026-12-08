@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+import { DoiRunwayChart } from "@/components/dashboard/doi-runway-chart";
 import { ForecastTable } from "@/components/dashboard/forecast-table";
 import { KpiBentoRow } from "@/components/dashboard/kpi-bento-row";
+import { Recommendations } from "@/components/dashboard/recommendations";
 import type { AnalysisResponse, BaselineResponse } from "@/lib/types";
 
 /**
@@ -88,7 +90,15 @@ export function ForecastWorkspace() {
             </p>
           ) : null}
 
-          {analysis ? <ForecastTable forecasts={analysis.forecasts} /> : null}
+          {analysis ? (
+            <div className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-2">
+                <DoiRunwayChart forecasts={analysis.forecasts} />
+                <Recommendations analysis={analysis} />
+              </div>
+              <ForecastTable forecasts={analysis.forecasts} />
+            </div>
+          ) : null}
         </div>
       </section>
     </>
