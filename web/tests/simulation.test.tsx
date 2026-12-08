@@ -108,9 +108,11 @@ describe("browser-held simulation workflow", () => {
     await waitFor(() => expect(api.analyzeBodies.length).toBeGreaterThan(initialRequestCount + 1));
     expect(within(table).getAllByRole("row")).toHaveLength(4);
 
+    const beforeMedicineFilter = api.analyzeBodies.length;
     fireEvent.change(screen.getByLabelText(/medicine filter/i), {
       target: { value: "X" },
     });
+    await waitFor(() => expect(api.analyzeBodies.length).toBeGreaterThan(beforeMedicineFilter));
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(2));
     expect(await screen.findByText("Facility A · Medicine X")).toBeInTheDocument();
   });
@@ -145,7 +147,7 @@ describe("browser-held simulation workflow", () => {
   });
 
   it("approves procurement into Pipeline Inventory and suppresses duplicate recommendation", async () => {
-    stubApi();
+    const api = stubApi();
     render(<ForecastWorkspace />);
 
     fireEvent.click(await screen.findByRole("button", { name: /approve procurement po-x-a/i }));
@@ -156,6 +158,10 @@ describe("browser-held simulation workflow", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: /approve procurement po-x-a/i })).toBeNull(),
     );
+    await waitFor(() => expect(api.analyzeBodies.length).toBeGreaterThan(1));
+    const latest = api.analyzeBodies.at(-1)?.snapshot as BaselineResponse;
+    expect(latest.inventory.find((record) => record.facility_id === "A" && record.medicine_id === "X"))
+      .toMatchObject({ pipeline_inventory: 1.25 });
   });
 
   it("resets simulation state and clears the approval log", async () => {
@@ -165,11 +171,28 @@ describe("browser-held simulation workflow", () => {
     fireEvent.click(await screen.findByRole("button", { name: /approve procurement po-x-a/i }));
     const actionLog = within(screen.getByRole("region", { name: /approved actions & feedback/i }));
     await actionLog.findByText(/procurement po-x-a approved/i);
+    fireEvent.change(screen.getByRole("slider", { name: /surge multiplier/i }), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByLabelText(/facility filter/i), { target: { value: "A" } });
+    fireEvent.change(screen.getByLabelText(/medicine filter/i), { target: { value: "X" } });
     fireEvent.click(screen.getByRole("button", { name: /reset simulation/i }));
 
     await waitFor(() => expect(api.baselineRequests()).toBe(2));
+    await waitFor(() => {
+      const resetSnapshot = api.analyzeBodies.at(-1)?.snapshot as BaselineResponse | undefined;
+      expect(
+        resetSnapshot?.inventory.find((record) => record.facility_id === "A" && record.medicine_id === "X")
+          ?.pipeline_inventory,
+      ).toBe(0);
+    });
     expect(await screen.findByText("Simulation reset")).toBeInTheDocument();
     expect(await screen.findByText(/no approved actions yet/i)).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: /surge multiplier/i })).toHaveValue("1");
+    expect(screen.getByLabelText(/facility filter/i)).toHaveValue("all");
+    expect(screen.getByLabelText(/medicine filter/i)).toHaveValue("all");
+    const resetSnapshot = api.analyzeBodies.at(-1)?.snapshot as BaselineResponse;
+    expect(resetSnapshot.inventory.find((record) => record.facility_id === "A" && record.medicine_id === "X"))
+      .toMatchObject({ pipeline_inventory: 0 });
   });
 });
