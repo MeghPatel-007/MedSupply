@@ -42,6 +42,7 @@ describe("engine proxy routes", () => {
 
     const request = new Request("http://localhost/api/analyze", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ surge_multiplier: 2, snapshot }),
     });
     const response = await analyze(request);
@@ -55,6 +56,52 @@ describe("engine proxy routes", () => {
       snapshot,
     });
     expect(response.status).toBe(200);
+  });
+
+  it("rejects non-JSON requests without calling the engine", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{}",
+    });
+
+    const response = await analyze(request);
+
+    expect(response.status).toBe(415);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for malformed JSON", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+
+    const response = await analyze(request);
+
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 413 when streamed JSON exceeds the body limit", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const body = JSON.stringify({ padding: "x".repeat(1_048_576) });
+    const request = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+
+    const response = await analyze(request);
+
+    expect(response.status).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("answers 502 when the engine is unreachable", async () => {
