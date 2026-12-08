@@ -197,6 +197,14 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
         : null,
     [analysis, facilityFilter, medicineFilter, pendingActionIds],
   );
+  const visiblePipelineInventory = snapshot?.inventory.reduce(
+    (total, record) =>
+      (facilityFilter === "all" || record.facility_id === facilityFilter) &&
+      (medicineFilter === "all" || record.medicine_id === medicineFilter)
+        ? total + record.pipeline_inventory
+        : total,
+    0,
+  ) ?? 0;
 
   function restrictionForFacilities(facilityIds: string[]) {
     if (staff.role === "regional_coordinator") return null;
@@ -342,6 +350,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
                 pendingActions={
                   visibleAnalysis.transfers.length + visibleAnalysis.procurement_orders.length
                 }
+                pipelineInventory={visiblePipelineInventory}
               />
             </div>
           ) : null}
@@ -412,7 +421,12 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
           {visibleAnalysis ? (
             <>
               <div className="grid gap-6 lg:grid-cols-2">
-                <DaysOfInventoryChart forecasts={visibleAnalysis.forecasts} />
+                {snapshot ? (
+                  <DaysOfInventoryChart
+                    forecasts={visibleAnalysis.forecasts}
+                    snapshot={snapshot}
+                  />
+                ) : null}
                 <Recommendations
                   analysis={visibleAnalysis}
                   onApproveTransfer={approveTransfer}
@@ -421,7 +435,10 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
                   procurementRestriction={procurementRestriction}
                 />
               </div>
-              <ForecastTable forecasts={visibleAnalysis.forecasts} />
+              <ForecastTable
+                forecasts={visibleAnalysis.forecasts}
+                inventory={snapshot?.inventory ?? []}
+              />
             </>
           ) : null}
 

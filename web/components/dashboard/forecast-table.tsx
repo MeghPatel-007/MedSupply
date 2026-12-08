@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatMetric } from "@/lib/format";
-import type { MedicineForecast } from "@/lib/types";
+import type { InventoryRecord, MedicineForecast } from "@/lib/types";
 
 function statuses(row: MedicineForecast): StatusKind[] {
   const kinds: StatusKind[] = [];
@@ -18,7 +18,20 @@ function statuses(row: MedicineForecast): StatusKind[] {
   return kinds;
 }
 
-export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) {
+export function ForecastTable({
+  forecasts,
+  inventory,
+}: {
+  forecasts: MedicineForecast[];
+  inventory: InventoryRecord[];
+}) {
+  const pipelineInventory = new Map(
+    inventory.map((record) => [
+      `${record.facility_id}:${record.medicine_id}`,
+      record.pipeline_inventory,
+    ]),
+  );
+
   return (
     <div className="rounded-card border border-lichen bg-paper p-6 sm:p-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -41,6 +54,7 @@ export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) 
               <TableHead>Facility</TableHead>
               <TableHead>Medicine</TableHead>
               <TableHead className="text-right">On hand</TableHead>
+              <TableHead className="text-right">Pipeline Inventory</TableHead>
               <TableHead className="text-right">Predicted daily demand</TableHead>
               <TableHead className="text-right">Days of inventory</TableHead>
               <TableHead className="text-right">Lead time</TableHead>
@@ -60,6 +74,12 @@ export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) 
                 </TableCell>
                 <TableCell className="metric-mono text-right text-body">
                   {formatMetric(row.on_hand, 0)}
+                </TableCell>
+                <TableCell className="metric-mono text-right text-body">
+                  {formatMetric(
+                    pipelineInventory.get(`${row.facility_id}:${row.medicine_id}`) ?? 0,
+                    1,
+                  )}
                 </TableCell>
                 <TableCell className="metric-mono text-right text-body">
                   {formatMetric(row.predicted_daily_demand, 2)}
