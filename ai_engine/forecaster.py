@@ -3,7 +3,7 @@
 import numpy as np
 
 from ai_engine.explainer import alert_explanation
-from ai_engine.optimizer import plan_transfers
+from ai_engine.optimizer import plan_procurement, plan_transfers
 from ai_engine.schemas import (
     AnalysisResponse,
     BatchProjection,
@@ -127,4 +127,5 @@ def analyze(snapshot: BaselineResponse, surge_multiplier: float) -> AnalysisResp
         kpis=summarize(snapshot, forecasts),
         forecasts=forecasts,
         transfers=transfers,
+        procurement_orders=plan_procurement(snapshot, forecasts, transfers, surge_multiplier),
     )
