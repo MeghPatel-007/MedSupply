@@ -1,0 +1,120 @@
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ForecastWorkspace } from "@/components/dashboard/forecast-workspace";
+import { analysisResponse, baselineSnapshot } from "./fixtures/engine";
+
+function stubEngine() {
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith("/api/baseline")) {
+      return Promise.resolve(Response.json(baselineSnapshot));
+    }
+    if (url.endsWith("/api/analyze")) {
+      return Promise.resolve(Response.json(analysisResponse));
+    }
+    return Promise.reject(new Error(`unexpected request: ${url}`));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("dashboard forecast view", () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("loads the baseline and analysis through the BFF proxies", async () => {
+    const fetchMock = stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    expect(await screen.findByText("Stockout risk")).toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(urls).toContain("/api/baseline");
+    expect(urls).toContain("/api/analyze");
+  });
+
+  it("shows the four network KPIs from the analysis", async () => {
+    stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    const kpis = await screen.findByRole("list", { name: /network key indicators/i });
+    const cells = within(kpis).getAllByRole("listitem");
+    expect(cells).toHaveLength(4);
+
+    expect(within(cells[0]).getByText(/stockout risks/i)).toBeVisible();
+    expect(within(cells[0]).getByText("1")).toBeVisible();
+    expect(within(cells[2]).getByText(/units on hand/i)).toBeVisible();
+    expect(within(cells[2]).getByText("385")).toBeVisible();
+  });
+
+  it("renders a semantic table with one row per facility and medicine", async () => {
+    stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    const table = await screen.findByRole("table", {
+      name: /network inventory & stockout forecast/i,
+    });
+    expect(within(table).getAllByRole("row")).toHaveLength(10);
+
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "Facility",
+      "Medicine",
+      "On hand",
+      "Predicted daily demand",
+      "Days of inventory",
+      "Lead time",
+      "Status",
+    ]);
+  });
+
+  it("pairs every status badge with an icon and a text label", async () => {
+    stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    const table = await screen.findByRole("table", {
+      name: /network inventory & stockout forecast/i,
+    });
+    const stockoutRow = within(table)
+      .getAllByRole("row")
+      .find((row) => row.textContent?.includes("Facility AMedicine X"));
+
+    expect(stockoutRow).toBeDefined();
+    const badge = within(stockoutRow as HTMLElement).getByText("Stockout risk");
+    expect(badge.closest("[data-status]")).toHaveAttribute("data-status", "stockout");
+    expect(badge.closest("[data-status]")?.querySelector("svg")).not.toBeNull();
+
+    expect(
+      within(table).getAllByText("Stable").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps the expiry waste signal visible for the near-expiry batch", async () => {
+    stubEngine();
+
+    render(<ForecastWorkspace />);
+
+    const table = await screen.findByRole("table", {
+      name: /network inventory & stockout forecast/i,
+    });
+    const wasteRow = within(table)
+      .getAllByRole("row")
+      .find((row) => row.textContent?.includes("Facility BMedicine X"));
+
+    expect(within(wasteRow as HTMLElement).getByText("Waste risk")).toBeVisible();
+    expect(within(wasteRow as HTMLElement).getByText("34.6")).toBeVisible();
+  });
+
+  it("announces a loading state before the engine responds", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+
+    render(<ForecastWorkspace />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/loading forecast/i);
+  });
+});

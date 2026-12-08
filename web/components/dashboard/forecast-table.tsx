@@ -1,0 +1,91 @@
+import { StatusBadge, type StatusKind } from "@/components/dashboard/status-badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { formatMetric } from "@/lib/format";
+import type { MedicineForecast } from "@/lib/types";
+
+function statuses(row: MedicineForecast): StatusKind[] {
+  const kinds: StatusKind[] = [];
+  if (row.stockout_risk) kinds.push("stockout");
+  if (row.waste_risk) kinds.push("waste");
+  if (kinds.length === 0) kinds.push("stable");
+  return kinds;
+}
+
+export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) {
+  return (
+    <div className="rounded-card border border-lichen bg-paper p-6 sm:p-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label-mono text-graphite">02 / Network</p>
+          <h2 className="mt-3 text-subheading">Inventory &amp; forecast</h2>
+        </div>
+        <p className="text-caption text-graphite">
+          DOI is projected days of inventory at predicted daily demand.
+        </p>
+      </div>
+
+      <div className="mt-8">
+        <Table>
+          <caption className="sr-only">
+            Network Inventory &amp; Stockout Forecast
+          </caption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Facility</TableHead>
+              <TableHead>Medicine</TableHead>
+              <TableHead className="text-right">On hand</TableHead>
+              <TableHead className="text-right">Predicted daily demand</TableHead>
+              <TableHead className="text-right">Days of inventory</TableHead>
+              <TableHead className="text-right">Lead time</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {forecasts.map((row) => (
+              <TableRow key={`${row.facility_id}-${row.medicine_id}`}>
+                <TableCell className="text-body">{row.facility_name}</TableCell>
+                <TableCell>
+                  <span className="text-body">{row.medicine_name}</span>
+                  {row.requires_cold_chain ? (
+                    <span className="label-mono ml-2 text-graphite">Cold chain</span>
+                  ) : null}
+                </TableCell>
+                <TableCell className="metric-mono text-right text-body">
+                  {formatMetric(row.on_hand, 0)}
+                </TableCell>
+                <TableCell className="metric-mono text-right text-body">
+                  {formatMetric(row.predicted_daily_demand, 2)}
+                </TableCell>
+                <TableCell className="metric-mono text-right text-body">
+                  {formatMetric(row.days_of_inventory, 1)} d
+                </TableCell>
+                <TableCell className="metric-mono text-right text-body">
+                  {formatMetric(row.lead_time_days, 0)} d
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {statuses(row).map((status) => (
+                      <StatusBadge key={status} status={status} />
+                    ))}
+                    {row.waste_risk ? (
+                      <span className="metric-mono text-caption text-graphite">
+                        <span>{formatMetric(row.projected_waste_units, 1)}</span> units at expiry risk
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
