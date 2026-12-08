@@ -57,8 +57,19 @@ class BaselineResponse(BaseModel):
     parameters: ForecastParameters = Field(default_factory=ForecastParameters)
 
 
+class BatchProjection(BaseModel):
+    """FR-2 outcome for one batch: usable units versus projected waste."""
+
+    batch_id: str
+    quantity: float
+    days_to_expiry: float
+    usable_units: float
+    waste_units: float
+    waste_risk: bool
+
+
 class MedicineForecast(BaseModel):
-    """FR-1 stockout forecast for one facility/medicine pair."""
+    """FR-1 and FR-2 forecast for one facility/medicine pair."""
 
     facility_id: str
     facility_name: str
@@ -73,6 +84,20 @@ class MedicineForecast(BaseModel):
     stockout_threshold_days: float
     stockout_risk: bool
     days_until_stockout: float
+    batch_projections: list[BatchProjection]
+    projected_waste_units: float
+    waste_risk: bool
+
+
+class NetworkKpis(BaseModel):
+    """Headline counters for the KPI Bento row."""
+
+    facilities: int
+    medicines: int
+    stockout_risks: int
+    waste_risk_batches: int
+    projected_waste_units: float
+    units_on_hand: float
 
 
 class AnalyzeRequest(BaseModel):
@@ -83,7 +108,8 @@ class AnalyzeRequest(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
-    """Forecast rows returned for the supplied snapshot."""
+    """Forecast rows and network KPIs returned for the supplied snapshot."""
 
     surge_multiplier: float
+    kpis: NetworkKpis
     forecasts: list[MedicineForecast]

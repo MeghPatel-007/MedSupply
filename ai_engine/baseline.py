@@ -49,7 +49,7 @@ INVENTORY = [
         avg_daily_demand=0.6,
         demand_trend=1.0,
         batches=[
-            Batch(batch_id="B-X-01", quantity=60, days_to_expiry=90),
+            Batch(batch_id="B-X-01", quantity=60, days_to_expiry=180),
             Batch(batch_id="B-X-02", quantity=40, days_to_expiry=12),
         ],
     ),
