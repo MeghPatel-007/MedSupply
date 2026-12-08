@@ -36,7 +36,10 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <ForecastWorkspace />
+      <ForecastWorkspace
+        staff={session.user}
+        session={{ id: session.session.id, expiresAt: session.session.expiresAt.toISOString() }}
+      />
     </main>
   );
 }

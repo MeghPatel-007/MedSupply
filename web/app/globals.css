@@ -32,6 +32,17 @@
   --radius-button: 8px;
 }
 
+:root[data-theme="dark"] {
+  --color-bioluminescent-lime: #cef79e;
+  --color-abyssal-ink: #f7f7f5;
+  --color-bone-white: #171f20;
+  --color-paper: #222f30;
+  --color-graphite: #c9cbbe;
+  --color-lichen: #4d5757;
+  --color-tissue: #303a3b;
+  --color-frost: #303a3b;
+}
+
 @layer base {
   body {
     background-color: var(--color-bone-white);

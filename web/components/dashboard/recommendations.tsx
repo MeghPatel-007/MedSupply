@@ -33,10 +33,14 @@ export function Recommendations({
   analysis,
   onApproveTransfer,
   onApproveProcurement,
+  transferRestriction,
+  procurementRestriction,
 }: {
   analysis: AnalysisResponse;
   onApproveTransfer: (transfer: AnalysisResponse["transfers"][number]) => void;
   onApproveProcurement: (order: AnalysisResponse["procurement_orders"][number]) => void;
+  transferRestriction: (transfer: AnalysisResponse["transfers"][number]) => string | null;
+  procurementRestriction: (order: AnalysisResponse["procurement_orders"][number]) => string | null;
 }) {
   const recommendations = [
     ...analysis.transfers.map((transfer) => ({
@@ -48,6 +52,7 @@ export function Recommendations({
       icon: ArrowRightLeft,
       buttonLabel: `Approve Transfer ${transfer.transfer_id}`,
       approve: () => onApproveTransfer(transfer),
+      disabledReason: transferRestriction(transfer),
     })),
     ...analysis.procurement_orders.map((order, index) => ({
       key: order.order_id,
@@ -58,6 +63,7 @@ export function Recommendations({
       icon: ShoppingCart,
       buttonLabel: `Approve Procurement ${order.order_id}`,
       approve: () => onApproveProcurement(order),
+      disabledReason: procurementRestriction(order),
     })),
   ];
 
@@ -95,10 +101,24 @@ export function Recommendations({
                       type="button"
                       onClick={recommendation.approve}
                       aria-label={recommendation.buttonLabel}
-                      className="mt-4 rounded-button border border-graphite bg-paper px-3 py-2 label-mono text-abyssal-ink transition-colors hover:bg-abyssal-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-abyssal-ink"
+                      aria-describedby={
+                        recommendation.disabledReason
+                          ? `${recommendation.key}-approval-restriction`
+                          : undefined
+                      }
+                      disabled={Boolean(recommendation.disabledReason)}
+                      className="mt-4 rounded-button border border-graphite bg-paper px-3 py-2 label-mono text-abyssal-ink transition-colors hover:bg-abyssal-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-abyssal-ink disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {recommendation.buttonLabel}
                     </button>
+                    {recommendation.disabledReason ? (
+                      <p
+                        id={`${recommendation.key}-approval-restriction`}
+                        className="mt-2 text-caption text-graphite"
+                      >
+                        {recommendation.disabledReason}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </li>

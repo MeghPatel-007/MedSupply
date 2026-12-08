@@ -7,6 +7,8 @@ import { DoiRunwayChart } from "@/components/dashboard/doi-runway-chart";
 import { ForecastTable } from "@/components/dashboard/forecast-table";
 import { KpiBentoRow } from "@/components/dashboard/kpi-bento-row";
 import { Recommendations } from "@/components/dashboard/recommendations";
+import { WorkspaceSettings } from "@/components/dashboard/workspace-settings";
+import type { FacilityId, StaffRole } from "@/lib/demo-staff";
 import type {
   AnalysisResponse,
   BaselineResponse,
@@ -118,16 +120,28 @@ function filteredAnalysis(
  * Browser-held simulation state (ADR-0001). Every change re-runs the stateless
  * engine against the current snapshot; Reset Simulation restores its baseline.
  */
-export function ForecastWorkspace() {
+type ForecastWorkspaceProps = {
+  staff: {
+    id: string;
+    name: string;
+    email: string;
+    role: StaffRole;
+    facility: FacilityId | null;
+  };
+  session: { id: string; expiresAt: string };
+};
+
+export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
   const [snapshot, setSnapshot] = useState<BaselineResponse | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [surgeMultiplier, setSurgeMultiplier] = useState(1);
-  const [facilityFilter, setFacilityFilter] = useState("all");
+  const [facilityFilter, setFacilityFilter] = useState(staff.facility ?? "all");
   const [medicineFilter, setMedicineFilter] = useState("all");
   const [approvedActions, setApprovedActions] = useState<string[]>([]);
   const [pendingActionIds, setPendingActionIds] = useState<string[]>([]);
   const [resetting, setResetting] = useState(false);
+  const [activeView, setActiveView] = useState<"workspace" | "settings">("workspace");
 
   useEffect(() => {
     let cancelled = false;
@@ -184,8 +198,30 @@ export function ForecastWorkspace() {
     [analysis, facilityFilter, medicineFilter, pendingActionIds],
   );
 
+  function transferRestriction(transfer: LateralTransfer) {
+    if (staff.role === "regional_coordinator") return null;
+    if (!staff.facility) return "No facility assigned; approval is unavailable.";
+    return transfer.donor_facility_id === staff.facility ||
+      transfer.recipient_facility_id === staff.facility
+      ? null
+      : `Only actions involving Facility ${staff.facility} can be approved by your Facility Pharmacist role.`;
+  }
+
+  function procurementRestriction(order: ProcurementOrder) {
+    if (staff.role === "regional_coordinator") return null;
+    if (!staff.facility) return "No facility assigned; approval is unavailable.";
+    return order.facility_id === staff.facility
+      ? null
+      : `Only actions involving Facility ${staff.facility} can be approved by your Facility Pharmacist role.`;
+  }
+
   function approveTransfer(transfer: LateralTransfer) {
     if (!snapshot) return;
+    const restriction = transferRestriction(transfer);
+    if (restriction) {
+      toast.error(restriction);
+      return;
+    }
     try {
       setSnapshot(applyTransfer(snapshot, transfer));
       setPendingActionIds((ids) => [...ids, transfer.transfer_id]);
@@ -198,6 +234,11 @@ export function ForecastWorkspace() {
 
   function approveProcurement(order: ProcurementOrder) {
     if (!snapshot) return;
+    const restriction = procurementRestriction(order);
+    if (restriction) {
+      toast.error(restriction);
+      return;
+    }
     try {
       setSnapshot(applyProcurement(snapshot, order));
       setPendingActionIds((ids) => [...ids, order.order_id]);
@@ -217,7 +258,7 @@ export function ForecastWorkspace() {
       setError(null);
       setSnapshot(baseline);
       setSurgeMultiplier(1);
-      setFacilityFilter("all");
+      setFacilityFilter(staff.facility ?? "all");
       setMedicineFilter("all");
       setApprovedActions([]);
       setPendingActionIds([]);
@@ -299,6 +340,37 @@ export function ForecastWorkspace() {
 
       <section className="bg-bone-white">
         <div className="mx-auto w-full max-w-[1200px] space-y-6 px-6 py-10">
+          <div role="tablist" aria-label="Dashboard views" className="flex gap-2 border-b border-lichen">
+            <button
+              type="button"
+              role="tab"
+              id="workspace-tab"
+              aria-controls="workspace-panel"
+              aria-selected={activeView === "workspace"}
+              onClick={() => setActiveView("workspace")}
+              className="border-b-2 border-transparent px-4 py-3 label-mono text-graphite aria-selected:border-abyssal-ink aria-selected:text-abyssal-ink"
+            >
+              Workspace
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="settings-tab"
+              aria-controls="settings-panel"
+              aria-selected={activeView === "settings"}
+              onClick={() => setActiveView("settings")}
+              className="border-b-2 border-transparent px-4 py-3 label-mono text-graphite aria-selected:border-abyssal-ink aria-selected:text-abyssal-ink"
+            >
+              Settings
+            </button>
+          </div>
+          <div
+            id="workspace-panel"
+            role="tabpanel"
+            aria-labelledby="workspace-tab"
+            hidden={activeView !== "workspace"}
+            className="space-y-6"
+          >
           {error ? (
             <p role="alert" className="rounded-card border border-lichen bg-paper p-6 text-body">
               {error}
@@ -317,6 +389,8 @@ export function ForecastWorkspace() {
                   analysis={visibleAnalysis}
                   onApproveTransfer={approveTransfer}
                   onApproveProcurement={approveProcurement}
+                  transferRestriction={transferRestriction}
+                  procurementRestriction={procurementRestriction}
                 />
               </div>
               <ForecastTable forecasts={visibleAnalysis.forecasts} />
@@ -348,6 +422,20 @@ export function ForecastWorkspace() {
               {resetting ? "Resetting…" : "Reset Simulation"}
             </button>
           </section>
+          </div>
+          <div
+            id="settings-panel"
+            role="tabpanel"
+            aria-labelledby="settings-tab"
+            hidden={activeView !== "settings"}
+          >
+            <WorkspaceSettings
+              staff={staff}
+              session={session}
+              onResetSimulation={() => void resetSimulation()}
+              resetting={resetting}
+            />
+          </div>
         </div>
       </section>
     </>

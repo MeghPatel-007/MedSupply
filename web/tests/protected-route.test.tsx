@@ -30,7 +30,7 @@ describe("protected dashboard route", () => {
   it("renders the dashboard for an authenticated staff member", async () => {
     mocks.requireStaffSession.mockResolvedValue({
       user: { id: "1", name: "Coordinator", role: "regional_coordinator", facility: null },
-      session: { id: "session-1" },
+      session: { id: "session-1", expiresAt: new Date("2027-01-01T00:00:00.000Z") },
     });
 
     const page = await DashboardPage();
