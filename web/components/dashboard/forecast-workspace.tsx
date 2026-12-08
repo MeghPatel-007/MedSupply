@@ -1,104 +1,353 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast, Toaster } from "sonner";
 
 import { DoiRunwayChart } from "@/components/dashboard/doi-runway-chart";
 import { ForecastTable } from "@/components/dashboard/forecast-table";
 import { KpiBentoRow } from "@/components/dashboard/kpi-bento-row";
 import { Recommendations } from "@/components/dashboard/recommendations";
-import type { AnalysisResponse, BaselineResponse } from "@/lib/types";
+import type {
+  AnalysisResponse,
+  BaselineResponse,
+  InventoryRecord,
+  LateralTransfer,
+  ProcurementOrder,
+} from "@/lib/types";
+
+function applyTransfer(snapshot: BaselineResponse, transfer: LateralTransfer) {
+  const inventory = snapshot.inventory.map((record) => ({
+    ...record,
+    batches: record.batches.map((batch) => ({ ...batch })),
+  }));
+  const donor = inventory.find(
+    (record) =>
+      record.facility_id === transfer.donor_facility_id &&
+      record.medicine_id === transfer.medicine_id,
+  );
+  const recipient = inventory.find(
+    (record) =>
+      record.facility_id === transfer.recipient_facility_id &&
+      record.medicine_id === transfer.medicine_id,
+  );
+  if (!donor || !recipient) throw new Error("Transfer inventory record is missing.");
+
+  let remaining = transfer.quantity;
+  const moved: InventoryRecord["batches"] = [];
+  for (const batchId of transfer.batch_ids) {
+    const batch = donor.batches.find((candidate) => candidate.batch_id === batchId);
+    if (!batch || remaining <= 0) continue;
+    const quantity = Math.min(batch.quantity, remaining);
+    if (quantity <= 0) continue;
+    batch.quantity -= quantity;
+    remaining -= quantity;
+    moved.push({
+      ...batch,
+      quantity,
+      days_to_expiry: Math.max(0, batch.days_to_expiry - transfer.transit_days),
+    });
+  }
+  if (remaining > 1e-6) throw new Error("Transfer batch stock changed. Re-run analysis before approval.");
+
+  recipient.batches.push(...moved);
+  return { ...snapshot, inventory };
+}
+
+function applyProcurement(snapshot: BaselineResponse, order: ProcurementOrder) {
+  let found = false;
+  const inventory = snapshot.inventory.map((record) => {
+    if (record.facility_id !== order.facility_id || record.medicine_id !== order.medicine_id) {
+      return record;
+    }
+    found = true;
+    return { ...record, pipeline_inventory: record.pipeline_inventory + order.order_qty };
+  });
+  if (!found) throw new Error("Procurement inventory record is missing.");
+  return { ...snapshot, inventory };
+}
+
+function filteredAnalysis(
+  analysis: AnalysisResponse,
+  facilityId: string,
+  medicineId: string,
+  pendingActionIds: string[],
+): AnalysisResponse {
+  const forecasts = analysis.forecasts.filter(
+    (forecast) =>
+      (facilityId === "all" || forecast.facility_id === facilityId) &&
+      (medicineId === "all" || forecast.medicine_id === medicineId),
+  );
+  const facilityIds = new Set(forecasts.map((forecast) => forecast.facility_id));
+  const medicineIds = new Set(forecasts.map((forecast) => forecast.medicine_id));
+  return {
+    ...analysis,
+    forecasts,
+    transfers: analysis.transfers.filter(
+      (transfer) =>
+        !pendingActionIds.includes(transfer.transfer_id) &&
+        (facilityId === "all" ||
+          transfer.donor_facility_id === facilityId ||
+          transfer.recipient_facility_id === facilityId) &&
+        (medicineId === "all" || transfer.medicine_id === medicineId),
+    ),
+    procurement_orders: analysis.procurement_orders.filter(
+      (order) =>
+        !pendingActionIds.includes(order.order_id) &&
+        (facilityId === "all" || order.facility_id === facilityId) &&
+        (medicineId === "all" || order.medicine_id === medicineId),
+    ),
+    kpis: {
+      facilities: facilityIds.size,
+      medicines: medicineIds.size,
+      stockout_risks: forecasts.filter((forecast) => forecast.stockout_risk).length,
+      waste_risk_batches: forecasts.reduce(
+        (total, forecast) =>
+          total + forecast.batch_projections.filter((batch) => batch.waste_risk).length,
+        0,
+      ),
+      projected_waste_units: forecasts.reduce(
+        (total, forecast) => total + forecast.projected_waste_units,
+        0,
+      ),
+      units_on_hand: forecasts.reduce((total, forecast) => total + forecast.on_hand, 0),
+    },
+  };
+}
 
 /**
- * Client-side slice of the workspace. Simulation state lives in the browser
- * (ADR-0001), so the baseline and the analysis are fetched per session instead
- * of being cached on the server.
+ * Browser-held simulation state (ADR-0001). Every change re-runs the stateless
+ * engine against the current snapshot; Reset Simulation restores its baseline.
  */
 export function ForecastWorkspace() {
   const [snapshot, setSnapshot] = useState<BaselineResponse | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [surgeMultiplier, setSurgeMultiplier] = useState(1);
+  const [facilityFilter, setFacilityFilter] = useState("all");
+  const [medicineFilter, setMedicineFilter] = useState("all");
+  const [approvedActions, setApprovedActions] = useState<string[]>([]);
+  const [pendingActionIds, setPendingActionIds] = useState<string[]>([]);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function load() {
-      try {
-        const [baselineResponse, analysisResponse] = await Promise.all([
-          fetch("/api/baseline"),
-          fetch("/api/analyze", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ surge_multiplier: 1 }),
-          }),
-        ]);
-
-        if (!baselineResponse.ok || !analysisResponse.ok) {
-          throw new Error("engine request failed");
-        }
-
-        const [baseline, analysis] = await Promise.all([
-          baselineResponse.json() as Promise<BaselineResponse>,
-          analysisResponse.json() as Promise<AnalysisResponse>,
-        ]);
-
-        if (!cancelled) {
-          setSnapshot(baseline);
-          setAnalysis(analysis);
-        }
-      } catch {
-        if (!cancelled) {
-          setError("The AI engine did not respond. Check that it is running on port 8000.");
-        }
-      }
-    }
-
-    void load();
+    fetch("/api/baseline")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("baseline request failed");
+        return (await response.json()) as BaselineResponse;
+      })
+      .then((baseline) => {
+        if (!cancelled) setSnapshot(baseline);
+      })
+      .catch(() => {
+        if (!cancelled) setError("The AI engine did not respond. Check that it is running on port 8000.");
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  useEffect(() => {
+    if (!snapshot) return;
+    let cancelled = false;
+
+    fetch("/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ surge_multiplier: surgeMultiplier, snapshot }),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("analysis request failed");
+        return (await response.json()) as AnalysisResponse;
+      })
+      .then((result) => {
+        if (!cancelled) {
+          setError(null);
+          setAnalysis(result);
+          setPendingActionIds([]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError("The AI engine did not respond. Check that it is running on port 8000.");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot, surgeMultiplier, facilityFilter, medicineFilter]);
+
+  const visibleAnalysis = useMemo(
+    () =>
+      analysis
+        ? filteredAnalysis(analysis, facilityFilter, medicineFilter, pendingActionIds)
+        : null,
+    [analysis, facilityFilter, medicineFilter, pendingActionIds],
+  );
+
+  function approveTransfer(transfer: LateralTransfer) {
+    if (!snapshot) return;
+    try {
+      setSnapshot(applyTransfer(snapshot, transfer));
+      setPendingActionIds((ids) => [...ids, transfer.transfer_id]);
+      setApprovedActions((actions) => [`Transfer ${transfer.transfer_id} approved`, ...actions]);
+      toast.success(`Transfer ${transfer.transfer_id} approved`);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Transfer approval failed.");
+    }
+  }
+
+  function approveProcurement(order: ProcurementOrder) {
+    if (!snapshot) return;
+    try {
+      setSnapshot(applyProcurement(snapshot, order));
+      setPendingActionIds((ids) => [...ids, order.order_id]);
+      setApprovedActions((actions) => [`Procurement ${order.order_id} approved`, ...actions]);
+      toast.success(`Procurement ${order.order_id} approved`);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Procurement approval failed.");
+    }
+  }
+
+  async function resetSimulation() {
+    setResetting(true);
+    try {
+      const response = await fetch("/api/baseline");
+      if (!response.ok) throw new Error("baseline request failed");
+      const baseline = (await response.json()) as BaselineResponse;
+      setError(null);
+      setSnapshot(baseline);
+      setSurgeMultiplier(1);
+      setFacilityFilter("all");
+      setMedicineFilter("all");
+      setApprovedActions([]);
+      setPendingActionIds([]);
+      toast.success("Simulation reset");
+    } catch {
+      toast.error("Could not reset simulation. Try again.");
+    } finally {
+      setResetting(false);
+    }
+  }
+
   return (
     <>
+      <Toaster position="top-right" duration={5000} />
       <section aria-label="Network overview" className="band-dark bg-abyssal-ink text-paper">
         <div className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-12">
-          {snapshot ? (
-            <p className="label-mono text-paper/70">
-              {snapshot.facilities.length} facilities / {snapshot.medicines.length} medicines / surge 1.00x
-            </p>
-          ) : null}
-
-          {analysis ? (
+          <div className="grid gap-6 md:grid-cols-[1fr_auto_auto] md:items-end">
+            <label className="block">
+              <span className="flex items-center justify-between label-mono text-paper">
+                <span>Surge Multiplier</span>
+                <output htmlFor="surge-multiplier">{surgeMultiplier.toFixed(2)}x</output>
+              </span>
+              <input
+                id="surge-multiplier"
+                aria-label="Surge Multiplier"
+                className="mt-3 w-full accent-bioluminescent-lime focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bioluminescent-lime"
+                type="range"
+                min="0.5"
+                max="3.0"
+                step="0.1"
+                value={surgeMultiplier}
+                onChange={(event) => setSurgeMultiplier(Number(event.target.value))}
+              />
+              <span className="mt-1 flex justify-between font-mono text-caption text-paper/70">
+                <span>0.5x</span><span>3.0x</span>
+              </span>
+            </label>
+            <label className="label-mono text-paper">
+              Facility filter
+              <select
+                aria-label="Facility filter"
+                className="mt-2 block min-w-40 rounded-button border border-graphite bg-abyssal-ink px-3 py-2 text-body text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bioluminescent-lime"
+                value={facilityFilter}
+                onChange={(event) => setFacilityFilter(event.target.value)}
+              >
+                <option value="all">All facilities</option>
+                {snapshot?.facilities.map((facility) => (
+                  <option key={facility.id} value={facility.id}>{facility.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="label-mono text-paper">
+              Medicine filter
+              <select
+                aria-label="Medicine filter"
+                className="mt-2 block min-w-40 rounded-button border border-graphite bg-abyssal-ink px-3 py-2 text-body text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bioluminescent-lime"
+                value={medicineFilter}
+                onChange={(event) => setMedicineFilter(event.target.value)}
+              >
+                <option value="all">All medicines</option>
+                {snapshot?.medicines.map((medicine) => (
+                  <option key={medicine.id} value={medicine.id}>{medicine.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {visibleAnalysis ? (
             <div className="mt-6">
-              <KpiBentoRow kpis={analysis.kpis} />
+              <KpiBentoRow kpis={visibleAnalysis.kpis} />
             </div>
+          ) : null}
+          {snapshot ? (
+            <p className="mt-4 label-mono text-paper/70">
+              {snapshot.facilities.length} facilities / {snapshot.medicines.length} medicines / surge {surgeMultiplier.toFixed(2)}x
+            </p>
           ) : null}
         </div>
       </section>
 
       <section className="bg-bone-white">
-        <div className="mx-auto w-full max-w-[1200px] px-6 py-10">
+        <div className="mx-auto w-full max-w-[1200px] space-y-6 px-6 py-10">
           {error ? (
             <p role="alert" className="rounded-card border border-lichen bg-paper p-6 text-body">
               {error}
             </p>
           ) : null}
 
-          {!error && !analysis ? (
-            <p role="status" className="label-mono text-graphite">
-              Loading forecast…
-            </p>
+          {!error && !visibleAnalysis ? (
+            <p role="status" className="label-mono text-graphite">Loading forecast…</p>
           ) : null}
 
-          {analysis ? (
-            <div className="space-y-6">
+          {visibleAnalysis ? (
+            <>
               <div className="grid gap-6 lg:grid-cols-2">
-                <DoiRunwayChart forecasts={analysis.forecasts} />
-                <Recommendations analysis={analysis} />
+                <DoiRunwayChart forecasts={visibleAnalysis.forecasts} />
+                <Recommendations
+                  analysis={visibleAnalysis}
+                  onApproveTransfer={approveTransfer}
+                  onApproveProcurement={approveProcurement}
+                />
               </div>
-              <ForecastTable forecasts={analysis.forecasts} />
-            </div>
+              <ForecastTable forecasts={visibleAnalysis.forecasts} />
+            </>
           ) : null}
+
+          <section
+            aria-labelledby="approved-actions-title"
+            className="rounded-card border border-lichen bg-tissue p-6"
+          >
+            <h2 id="approved-actions-title" className="label-mono text-abyssal-ink">
+              Approved Actions &amp; Feedback
+            </h2>
+            {approvedActions.length ? (
+              <ol className="mt-4 space-y-2">
+                {approvedActions.map((action, index) => (
+                  <li key={`${action}-${index}`} className="text-body text-abyssal-ink">{action}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 text-body text-graphite">No approved actions yet.</p>
+            )}
+            <button
+              type="button"
+              onClick={() => void resetSimulation()}
+              disabled={resetting}
+              className="mt-5 rounded-button border border-graphite bg-paper px-3 py-2 label-mono text-abyssal-ink transition-colors hover:bg-abyssal-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-abyssal-ink disabled:opacity-60"
+            >
+              {resetting ? "Resetting…" : "Reset Simulation"}
+            </button>
+          </section>
         </div>
       </section>
     </>

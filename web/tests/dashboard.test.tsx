@@ -133,6 +133,6 @@ describe("dashboard forecast view", () => {
 
     render(<ForecastWorkspace />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/loading forecast/i);
+    expect(screen.getByText(/loading forecast/i)).toHaveAttribute("role", "status");
   });
 });
