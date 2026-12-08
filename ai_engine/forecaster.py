@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from ai_engine.explainer import alert_explanation
+from ai_engine.optimizer import plan_procurement, plan_transfers
 from ai_engine.schemas import (
     AnalysisResponse,
     BatchProjection,
@@ -72,26 +74,29 @@ def build_forecasts(
         batch_projections = project_batches(record, demand, parameters)
         waste_units = float(sum(projection.waste_units for projection in batch_projections))
 
-        forecasts.append(
-            MedicineForecast(
-                facility_id=facility.id,
-                facility_name=facility.name,
-                medicine_id=medicine.id,
-                medicine_name=medicine.name,
-                requires_cold_chain=medicine.requires_cold_chain,
-                on_hand=on_hand,
-                predicted_daily_demand=demand,
-                days_of_inventory=doi,
-                lead_time_days=record.lead_time_days,
-                safety_stock=record.safety_stock,
-                stockout_threshold_days=threshold,
-                stockout_risk=doi <= threshold,
-                days_until_stockout=doi,
-                batch_projections=batch_projections,
-                projected_waste_units=waste_units,
-                waste_risk=waste_units > parameters.epsilon,
-            )
+        forecast = MedicineForecast(
+            facility_id=facility.id,
+            facility_name=facility.name,
+            medicine_id=medicine.id,
+            medicine_name=medicine.name,
+            requires_cold_chain=medicine.requires_cold_chain,
+            on_hand=on_hand,
+            predicted_daily_demand=demand,
+            days_of_inventory=doi,
+            lead_time_days=record.lead_time_days,
+            safety_stock=record.safety_stock,
+            stockout_threshold_days=threshold,
+            stockout_risk=doi <= threshold,
+            days_until_stockout=doi,
+            batch_projections=batch_projections,
+            projected_waste_units=waste_units,
+            waste_risk=waste_units > parameters.epsilon,
         )
+        if forecast.stockout_risk or forecast.waste_risk:
+            forecast = forecast.model_copy(
+                update={"explanation": alert_explanation(forecast, surge_multiplier)}
+            )
+        forecasts.append(forecast)
 
     return forecasts
 
@@ -116,8 +121,11 @@ def summarize(snapshot: BaselineResponse, forecasts: list[MedicineForecast]) -> 
 
 def analyze(snapshot: BaselineResponse, surge_multiplier: float) -> AnalysisResponse:
     forecasts = build_forecasts(snapshot, surge_multiplier, snapshot.parameters)
+    transfers = plan_transfers(snapshot, forecasts, surge_multiplier)
     return AnalysisResponse(
         surge_multiplier=surge_multiplier,
         kpis=summarize(snapshot, forecasts),
         forecasts=forecasts,
+        transfers=transfers,
+        procurement_orders=plan_procurement(snapshot, forecasts, transfers, surge_multiplier),
     )

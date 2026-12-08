@@ -57,6 +57,22 @@ class BaselineResponse(BaseModel):
     parameters: ForecastParameters = Field(default_factory=ForecastParameters)
 
 
+class Explanation(BaseModel):
+    """FR-5 structured Why / Affected / Outcome explanation.
+
+    Prose stays readable while `factors` and `metrics` keep the reasoning
+    machine-readable for ranking and later approval tickets.
+    """
+
+    kind: str
+    why: str
+    factors: list[str] = Field(default_factory=list)
+    affected_facilities: list[str] = Field(default_factory=list)
+    affected_medicines: list[str] = Field(default_factory=list)
+    expected_outcome: str
+    metrics: dict[str, float] = Field(default_factory=dict)
+
+
 class BatchProjection(BaseModel):
     """FR-2 outcome for one batch: usable units versus projected waste."""
 
@@ -87,6 +103,7 @@ class MedicineForecast(BaseModel):
     batch_projections: list[BatchProjection]
     projected_waste_units: float
     waste_risk: bool
+    explanation: Explanation | None = None
 
 
 class NetworkKpis(BaseModel):
@@ -98,6 +115,47 @@ class NetworkKpis(BaseModel):
     waste_risk_batches: int
     projected_waste_units: float
     units_on_hand: float
+
+
+class LateralTransfer(BaseModel):
+    """FR-3 recommendation: move usable batch stock from a donor to a deficit facility."""
+
+    transfer_id: str
+    medicine_id: str
+    medicine_name: str
+    donor_facility_id: str
+    donor_facility_name: str
+    recipient_facility_id: str
+    recipient_facility_name: str
+    quantity: float
+    batch_ids: list[str] = Field(
+        default_factory=list, description="FEFO draw order, earliest-expiring batch first."
+    )
+    distance_km: float
+    transit_days: float
+    recipient_urgency: float
+    expiry_waste_prevented: float
+    rank: int
+    explanation: Explanation | None = None
+
+
+class ProcurementOrder(BaseModel):
+    """FR-4 recommendation: supplier order sized after transfers are applied."""
+
+    order_id: str
+    facility_id: str
+    facility_name: str
+    medicine_id: str
+    medicine_name: str
+    reorder_point: float
+    order_qty: float
+    on_hand: float
+    pipeline_inventory: float
+    transfer_inflow: float
+    projected_waste: float
+    target_stock: float
+    lead_time_days: float
+    explanation: Explanation | None = None
 
 
 class AnalyzeRequest(BaseModel):
@@ -113,3 +171,5 @@ class AnalysisResponse(BaseModel):
     surge_multiplier: float
     kpis: NetworkKpis
     forecasts: list[MedicineForecast]
+    transfers: list[LateralTransfer] = Field(default_factory=list)
+    procurement_orders: list[ProcurementOrder] = Field(default_factory=list)
