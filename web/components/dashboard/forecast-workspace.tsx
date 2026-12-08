@@ -337,7 +337,12 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
           </div>
           {visibleAnalysis ? (
             <div className="mt-6">
-              <KpiBentoRow kpis={visibleAnalysis.kpis} />
+              <KpiBentoRow
+                kpis={visibleAnalysis.kpis}
+                pendingActions={
+                  visibleAnalysis.transfers.length + visibleAnalysis.procurement_orders.length
+                }
+              />
             </div>
           ) : null}
           {snapshot ? (

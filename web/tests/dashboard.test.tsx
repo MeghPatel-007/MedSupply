@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ForecastWorkspace } from "@/components/dashboard/forecast-workspace";
@@ -63,6 +63,8 @@ describe("dashboard forecast view", () => {
     expect(within(cells[0]).getByText("1")).toBeVisible();
     expect(within(cells[2]).getByText(/units on hand/i)).toBeVisible();
     expect(within(cells[2]).getByText("385")).toBeVisible();
+    expect(within(cells[3]).getByText(/pending actions/i)).toBeVisible();
+    expect(within(cells[3]).getByText("3")).toBeVisible();
   });
 
   it("renders a semantic table with one row per facility and medicine", async () => {
@@ -83,6 +85,7 @@ describe("dashboard forecast view", () => {
       "Predicted daily demand",
       "Days of inventory",
       "Lead time",
+      "Batch projections",
       "Status",
     ]);
   });
@@ -121,8 +124,20 @@ describe("dashboard forecast view", () => {
       .getAllByRole("row")
       .find((row) => row.textContent?.includes("Facility BMedicine X"));
 
-    expect(within(wasteRow as HTMLElement).getByText("Waste risk")).toBeVisible();
-    expect(within(wasteRow as HTMLElement).getByText("34.6")).toBeVisible();
+    const row = within(wasteRow as HTMLElement);
+    const wasteBadges = row.getAllByText("Waste risk");
+    expect(wasteBadges).toHaveLength(2);
+    expect(row.getByText("34.6")).toBeVisible();
+
+    const details = row.getByRole("group");
+    expect(details).not.toHaveAttribute("open");
+    const summary = details.querySelector("summary");
+    expect(summary).not.toBeNull();
+    fireEvent.click(summary!);
+    expect(details).toHaveAttribute("open");
+    expect(row.getByText("B-X-01")).toBeVisible();
+    expect(row.getByText(/65.4 units usable/i)).toBeVisible();
+    expect(row.getByText(/34.6 units projected waste/i)).toBeVisible();
   });
 
   it("renders days of inventory against lead time and ranked recommendations with explanations", async () => {

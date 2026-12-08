@@ -44,6 +44,7 @@ export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) 
               <TableHead className="text-right">Predicted daily demand</TableHead>
               <TableHead className="text-right">Days of inventory</TableHead>
               <TableHead className="text-right">Lead time</TableHead>
+              <TableHead>Batch projections</TableHead>
               <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -68,6 +69,34 @@ export function ForecastTable({ forecasts }: { forecasts: MedicineForecast[] }) 
                 </TableCell>
                 <TableCell className="metric-mono text-right text-body">
                   {formatMetric(row.lead_time_days, 0)} d
+                </TableCell>
+                <TableCell className="min-w-60 whitespace-normal">
+                  {row.batch_projections.length === 0 ? (
+                    <span className="text-caption text-graphite">No batch data</span>
+                  ) : (
+                    <details>
+                      <summary
+                        aria-label={`Batch details for ${row.facility_name} ${row.medicine_name}`}
+                        className="cursor-pointer text-caption text-abyssal-ink"
+                      >
+                        {row.batch_projections.length} batch{row.batch_projections.length === 1 ? "" : "es"}
+                      </summary>
+                      <ul aria-label={`${row.facility_name} ${row.medicine_name} batch projections`} className="mt-2 space-y-2">
+                        {row.batch_projections.map((batch) => (
+                          <li key={batch.batch_id} className="min-w-60 rounded-button border border-lichen bg-tissue p-2 text-caption">
+                            <p className="font-mono text-abyssal-ink">{batch.batch_id}</p>
+                            <p className="mt-1 text-graphite">
+                              {formatMetric(batch.usable_units, 1)} units usable ·{" "}
+                              {formatMetric(batch.waste_units, 1)} units projected waste
+                            </p>
+                            <div className="mt-2">
+                              <StatusBadge status={batch.waste_risk ? "waste" : "stable"} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">
