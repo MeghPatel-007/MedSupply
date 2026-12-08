@@ -29,7 +29,15 @@ function ExplanationFields({ explanation }: { explanation: Explanation | null })
   );
 }
 
-export function Recommendations({ analysis }: { analysis: AnalysisResponse }) {
+export function Recommendations({
+  analysis,
+  onApproveTransfer,
+  onApproveProcurement,
+}: {
+  analysis: AnalysisResponse;
+  onApproveTransfer: (transfer: AnalysisResponse["transfers"][number]) => void;
+  onApproveProcurement: (order: AnalysisResponse["procurement_orders"][number]) => void;
+}) {
   const recommendations = [
     ...analysis.transfers.map((transfer) => ({
       key: transfer.transfer_id,
@@ -38,6 +46,8 @@ export function Recommendations({ analysis }: { analysis: AnalysisResponse }) {
       detail: `${transfer.quantity.toFixed(1)} units · ${transfer.medicine_name}`,
       explanation: transfer.explanation,
       icon: ArrowRightLeft,
+      buttonLabel: `Approve Transfer ${transfer.transfer_id}`,
+      approve: () => onApproveTransfer(transfer),
     })),
     ...analysis.procurement_orders.map((order, index) => ({
       key: order.order_id,
@@ -46,6 +56,8 @@ export function Recommendations({ analysis }: { analysis: AnalysisResponse }) {
       detail: `${order.order_qty.toFixed(1)} units · ${order.medicine_name}`,
       explanation: order.explanation,
       icon: ShoppingCart,
+      buttonLabel: `Approve Procurement ${order.order_id}`,
+      approve: () => onApproveProcurement(order),
     })),
   ];
 
@@ -79,6 +91,14 @@ export function Recommendations({ analysis }: { analysis: AnalysisResponse }) {
                       {recommendation.detail}
                     </p>
                     <ExplanationFields explanation={recommendation.explanation} />
+                    <button
+                      type="button"
+                      onClick={recommendation.approve}
+                      aria-label={recommendation.buttonLabel}
+                      className="mt-4 rounded-button border border-graphite bg-paper px-3 py-2 label-mono text-abyssal-ink transition-colors hover:bg-abyssal-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-abyssal-ink"
+                    >
+                      {recommendation.buttonLabel}
+                    </button>
                   </div>
                 </div>
               </li>
