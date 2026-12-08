@@ -106,6 +106,29 @@ The container runs Uvicorn on `127.0.0.1:8000` and the Next.js standalone server
 
 Run the repeatable container smoke check from the repository root with `sh scripts/smoke-container.sh`. It builds the image and checks `/health` and `/`.
 
+## Deploy: Vercel (web) and Render (engine)
+
+The Next.js app and the Python engine deploy as two services. Both free tiers work for this demo.
+
+### Engine on Render
+
+1. In Render, choose **New → Blueprint** and select this repository. `render.yaml` creates the `medsupply-engine` Python service on the free plan and health-checks `/health`.
+2. After the first build, copy the service URL, for example `https://medsupply-engine.onrender.com`.
+
+Render free instances sleep after 15 idle minutes, so the first request after a pause can take about a minute. The BFF routes allow 60 seconds for that wake-up. Starting the engine directly instead: build with `pip install -r requirements.txt`, start with `uvicorn ai_engine.main:app --host 0.0.0.0 --port $PORT`.
+
+### Web on Vercel
+
+1. In Vercel, import this repository.
+2. Set **Root Directory** to `web`. Vercel detects Next.js; no build command or output setting changes.
+3. Add environment variables for the Production environment:
+   - `BETTER_AUTH_SECRET`: a long random value.
+   - `BETTER_AUTH_URL`: the Vercel deployment URL, for example `https://medsupply.vercel.app`.
+   - `AI_ENGINE_URL`: the Render service URL from above.
+4. Deploy, open `/login`, and sign in with a demo account.
+
+Vercel functions can write only to `/tmp`, so each instance seeds its own SQLite file at `<tmp>/medsupply/auth.sqlite`. Better Auth's signed session cookie cache carries the staff session across instances, so a login stays valid when a request lands on a fresh instance. Each cold start re-runs the idempotent migrate-and-seed step.
+
 ## Assumptions and limits
 
 - Facility, medicine, demand, distance, and lead-time data are deterministic demo inputs; there is no CSV import or custom network management.
