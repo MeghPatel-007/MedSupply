@@ -104,6 +104,8 @@ docker run --rm -p 8080:8080 \
 
 The container runs Uvicorn on `127.0.0.1:8000` and the Next.js standalone server on `0.0.0.0:${PORT:-8080}`. `/health` proxies the Python readiness response; `/` serves the landing page. Cloud Run should provide a stable `BETTER_AUTH_SECRET` and the service's public `BETTER_AUTH_URL`.
 
+Run the repeatable container smoke check from the repository root with `sh scripts/smoke-container.sh`. It builds the image and checks `/health` and `/`.
+
 ## Assumptions and limits
 
 - Facility, medicine, demand, distance, and lead-time data are deterministic demo inputs; there is no CSV import or custom network management.
