@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({ variant = "dark" }: { variant?: "dark" | "light" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -13,7 +13,11 @@ export function SignOutButton() {
     <button
       type="button"
       disabled={busy}
-      className="mt-3 rounded-button border border-graphite px-3 py-1 label-mono text-lichen transition-colors hover:border-lichen hover:text-paper disabled:opacity-60"
+      className={`mt-3 rounded-button border px-3 py-1 label-mono transition-colors disabled:opacity-60 ${
+        variant === "dark"
+          ? "border-graphite text-lichen hover:border-lichen hover:text-paper"
+          : "border-lichen text-abyssal-ink hover:border-graphite"
+      }`}
       onClick={async () => {
         setBusy(true);
         await authClient.signOut();
