@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class Batch(BaseModel):
-    """A distinct lot of a medicine at a facility."""
+    """A distinct batch of a medicine at a facility."""
 
     batch_id: str
     quantity: float = Field(ge=0, description="Units physically on the shelf.")

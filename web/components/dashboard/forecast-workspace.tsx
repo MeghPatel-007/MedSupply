@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast, Toaster } from "sonner";
 
-import { DoiRunwayChart } from "@/components/dashboard/doi-runway-chart";
+import { DaysOfInventoryChart } from "@/components/dashboard/days-of-inventory-chart";
 import { ForecastTable } from "@/components/dashboard/forecast-table";
 import { KpiBentoRow } from "@/components/dashboard/kpi-bento-row";
 import { Recommendations } from "@/components/dashboard/recommendations";
@@ -198,21 +198,23 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
     [analysis, facilityFilter, medicineFilter, pendingActionIds],
   );
 
-  function transferRestriction(transfer: LateralTransfer) {
+  function restrictionForFacilities(facilityIds: string[]) {
     if (staff.role === "regional_coordinator") return null;
     if (!staff.facility) return "No facility assigned; approval is unavailable.";
-    return transfer.donor_facility_id === staff.facility ||
-      transfer.recipient_facility_id === staff.facility
+    return facilityIds.includes(staff.facility)
       ? null
       : `Only actions involving Facility ${staff.facility} can be approved by your Facility Pharmacist role.`;
   }
 
+  function transferRestriction(transfer: LateralTransfer) {
+    return restrictionForFacilities([
+      transfer.donor_facility_id,
+      transfer.recipient_facility_id,
+    ]);
+  }
+
   function procurementRestriction(order: ProcurementOrder) {
-    if (staff.role === "regional_coordinator") return null;
-    if (!staff.facility) return "No facility assigned; approval is unavailable.";
-    return order.facility_id === staff.facility
-      ? null
-      : `Only actions involving Facility ${staff.facility} can be approved by your Facility Pharmacist role.`;
+    return restrictionForFacilities([order.facility_id]);
   }
 
   function approveTransfer(transfer: LateralTransfer) {
@@ -224,7 +226,15 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
     }
     try {
       setSnapshot(applyTransfer(snapshot, transfer));
-      setPendingActionIds((ids) => [...ids, transfer.transfer_id]);
+      const staleIds = [
+        ...(analysis?.transfers
+          .filter((candidate) => candidate.medicine_id === transfer.medicine_id)
+          .map((candidate) => candidate.transfer_id) ?? []),
+        ...(analysis?.procurement_orders
+          .filter((candidate) => candidate.medicine_id === transfer.medicine_id)
+          .map((candidate) => candidate.order_id) ?? []),
+      ];
+      setPendingActionIds((ids) => [...new Set([...ids, ...staleIds])]);
       setApprovedActions((actions) => [`Transfer ${transfer.transfer_id} approved`, ...actions]);
       toast.success(`Transfer ${transfer.transfer_id} approved`);
     } catch (cause) {
@@ -397,7 +407,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
           {visibleAnalysis ? (
             <>
               <div className="grid gap-6 lg:grid-cols-2">
-                <DoiRunwayChart forecasts={visibleAnalysis.forecasts} />
+                <DaysOfInventoryChart forecasts={visibleAnalysis.forecasts} />
                 <Recommendations
                   analysis={visibleAnalysis}
                   onApproveTransfer={approveTransfer}
