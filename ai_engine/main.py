@@ -7,6 +7,9 @@ function of that input. See ADR-0001.
 
 from fastapi import FastAPI
 
+from ai_engine import baseline as baseline_dataset
+from ai_engine.schemas import BaselineResponse
+
 app = FastAPI(
     title="MedSupply AI Engine",
     version="0.1.0",
@@ -18,3 +21,9 @@ app = FastAPI(
 def health() -> dict[str, str]:
     """Readiness probe used by the container and the Next.js BFF."""
     return {"status": "ok"}
+
+
+@app.get("/baseline", response_model=BaselineResponse)
+def get_baseline() -> BaselineResponse:
+    """Single source of truth for the deterministic 3x3 network."""
+    return baseline_dataset.baseline()
