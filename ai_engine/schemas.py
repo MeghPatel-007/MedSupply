@@ -54,4 +54,36 @@ class BaselineResponse(BaseModel):
     facilities: list[Facility]
     medicines: list[Medicine]
     inventory: list[InventoryRecord]
-    parameters: ForecastParameters
+    parameters: ForecastParameters = Field(default_factory=ForecastParameters)
+
+
+class MedicineForecast(BaseModel):
+    """FR-1 stockout forecast for one facility/medicine pair."""
+
+    facility_id: str
+    facility_name: str
+    medicine_id: str
+    medicine_name: str
+    requires_cold_chain: bool
+    on_hand: float
+    predicted_daily_demand: float
+    days_of_inventory: float
+    lead_time_days: float
+    safety_stock: float
+    stockout_threshold_days: float
+    stockout_risk: bool
+    days_until_stockout: float
+
+
+class AnalyzeRequest(BaseModel):
+    """Stateless analysis input: the current snapshot plus the scenario surge."""
+
+    surge_multiplier: float = Field(default=1.0, gt=0)
+    snapshot: BaselineResponse | None = None
+
+
+class AnalysisResponse(BaseModel):
+    """Forecast rows returned for the supplied snapshot."""
+
+    surge_multiplier: float
+    forecasts: list[MedicineForecast]

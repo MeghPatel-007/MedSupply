@@ -8,7 +8,8 @@ function of that input. See ADR-0001.
 from fastapi import FastAPI
 
 from ai_engine import baseline as baseline_dataset
-from ai_engine.schemas import BaselineResponse
+from ai_engine import forecaster
+from ai_engine.schemas import AnalysisResponse, AnalyzeRequest, BaselineResponse
 
 app = FastAPI(
     title="MedSupply AI Engine",
@@ -27,3 +28,10 @@ def health() -> dict[str, str]:
 def get_baseline() -> BaselineResponse:
     """Single source of truth for the deterministic 3x3 network."""
     return baseline_dataset.baseline()
+
+
+@app.post("/analyze", response_model=AnalysisResponse)
+def post_analyze(request: AnalyzeRequest) -> AnalysisResponse:
+    """Forecast stockout and expiry risk for the supplied snapshot."""
+    snapshot = request.snapshot or baseline_dataset.baseline()
+    return forecaster.analyze(snapshot, request.surge_multiplier)
