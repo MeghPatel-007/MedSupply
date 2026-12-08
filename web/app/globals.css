@@ -91,6 +91,18 @@ button:not(:disabled):active {
   }
 }
 
+@keyframes rise-in-support {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -102,7 +114,7 @@ button:not(:disabled):active {
   }
 
   .motion-hero-support {
-    animation: rise-in 360ms var(--ease-out) 80ms both;
+    animation: rise-in-support 360ms var(--ease-out) 80ms both;
   }
 
   .motion-login-card {
