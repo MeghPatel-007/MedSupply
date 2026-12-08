@@ -1,7 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
-import path from "node:path";
-
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { nextCookies } from "better-auth/next-js";
@@ -15,7 +13,7 @@ type CreateAuthOptions = {
 };
 
 export function defaultDatabasePath() {
-  return process.env.AUTH_DB_PATH ?? path.join(process.cwd(), ".data", "auth.sqlite");
+  return process.env.AUTH_DB_PATH ?? ".data/auth.sqlite";
 }
 
 /**
@@ -31,7 +29,7 @@ export function createAuth({
     throw new Error("BETTER_AUTH_SECRET must be set in the environment.");
   }
 
-  mkdirSync(path.dirname(path.resolve(databasePath)), { recursive: true });
+  mkdirSync(".data", { recursive: true });
   const database = new DatabaseSync(databasePath);
   database.exec("PRAGMA journal_mode = WAL;");
 
