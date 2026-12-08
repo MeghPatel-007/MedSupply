@@ -16,8 +16,8 @@ def _round(value: float) -> float:
     return round(float(value), 4)
 
 
-def _doi_after(units: float, demand: float, epsilon: float) -> float:
-    """Mirror FR-1 so a silent facility still reports a finite runway."""
+def _days_of_inventory_after(units: float, demand: float, epsilon: float) -> float:
+    """Mirror FR-1 so a silent facility still reports finite days of inventory."""
     return units / max(demand, epsilon)
 
 
@@ -35,7 +35,7 @@ def alert_explanation(forecast: MedicineForecast, surge_multiplier: float) -> Ex
     if forecast.stockout_risk:
         factors.append("stockout_risk")
         outcomes.append(
-            f"A Lateral Transfer or Procurement Order restores runway above "
+            f"A Lateral Transfer or Procurement Order restores days of inventory above "
             f"{forecast.stockout_threshold_days:.1f} days."
         )
     if forecast.waste_risk:
@@ -91,7 +91,7 @@ def transfer_explanation(
         f"{transfer.distance_km:.0f} km in {transfer.transit_days:.0f} day(s) prevents "
         f"{transfer.expiry_waste_prevented:.1f} units from expiring."
     )
-    runway_after = _doi_after(
+    days_of_inventory_after = _days_of_inventory_after(
         recipient.on_hand + transfer.quantity, recipient.predicted_daily_demand, epsilon
     )
 
@@ -104,13 +104,13 @@ def transfer_explanation(
         expected_outcome=(
             f"{transfer.quantity:.2f} units reach {transfer.recipient_facility_name} in "
             f"{transfer.transit_days:.0f} day(s), lifting days of inventory to "
-            f"{runway_after:.1f} while {transfer.donor_facility_name} stays at or above its "
+            f"{days_of_inventory_after:.1f} while {transfer.donor_facility_name} stays at or above its "
             f"Safety Stock."
         ),
         metrics={
             "units_moved": _round(transfer.quantity),
             "expiry_waste_prevented": _round(transfer.expiry_waste_prevented),
-            "recipient_days_of_inventory_after": _round(runway_after),
+            "recipient_days_of_inventory_after": _round(days_of_inventory_after),
             "distance_km": _round(transfer.distance_km),
             "transit_days": _round(transfer.transit_days),
             "recipient_urgency": _round(transfer.recipient_urgency),

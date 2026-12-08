@@ -5,7 +5,7 @@ const CAPABILITIES = [
   {
     index: "01",
     title: "Stockout intelligence",
-    copy: "Days-of-inventory runway measured against lead time for every facility and medicine.",
+    copy: "Days of Inventory Remaining measured against lead time for every facility and medicine.",
   },
   {
     index: "02",

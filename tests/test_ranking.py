@@ -44,7 +44,7 @@ def test_expiry_waste_prevented_outranks_distance():
             record("A", "X", safety_stock=6, avg_daily_demand=3.0, batches=[("A-X-01", 2, 180)]),
             # B is the nearest donor but gives away long-lived stock.
             record("B", "X", safety_stock=10, avg_daily_demand=5.0, batches=[("B-X-01", 60, 180)]),
-            # C is farther away and its whole lot expires in 12 days.
+            # C is farther away and its whole batch expires in 12 days.
             record("C", "X", safety_stock=10, avg_daily_demand=0.2, batches=[("C-X-01", 40, 12)]),
         ]
     )

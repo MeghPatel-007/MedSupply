@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ForecastWorkspace } from "@/components/dashboard/forecast-workspace";
 import type { BaselineResponse } from "@/lib/types";
 import { analysisResponse, baselineSnapshot } from "./fixtures/engine";
+import { toast } from "sonner";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -51,10 +52,11 @@ function simulationSnapshot(): BaselineResponse {
   };
 }
 
-function stubApi() {
+function stubApi(options: { holdSecondAnalysis?: boolean } = {}) {
   const baseline = simulationSnapshot();
   const analyzeBodies: Record<string, unknown>[] = [];
   let baselineRequests = 0;
+  let releaseSecondAnalysis: (() => void) | null = null;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/api/baseline")) {
@@ -82,23 +84,34 @@ function stubApi() {
         }
         return forecast;
       });
-      return Response.json({
+      const result = Response.json({
         ...analysisResponse,
         forecasts,
         surge_multiplier: Number(body.surge_multiplier),
         transfers: transferApproved ? [] : analysisResponse.transfers,
         procurement_orders: procurementApproved ? [] : analysisResponse.procurement_orders,
       });
+      if (options.holdSecondAnalysis && analyzeBodies.length === 2) {
+        return await new Promise<Response>((resolve) => {
+          releaseSecondAnalysis = () => resolve(result);
+        });
+      }
+      return result;
     }
     throw new Error(`unexpected request: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { analyzeBodies, baselineRequests: () => baselineRequests };
+  return {
+    analyzeBodies,
+    baselineRequests: () => baselineRequests,
+    releaseSecondAnalysis: () => releaseSecondAnalysis?.(),
+  };
 }
 
 describe("browser-held simulation workflow", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
+    toast.dismiss();
   });
 
   it("re-analyzes What-If multiplier and facility and medicine filters", async () => {
@@ -130,6 +143,30 @@ describe("browser-held simulation workflow", () => {
     await waitFor(() => expect(api.analyzeBodies.length).toBeGreaterThan(beforeMedicineFilter));
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(2));
     expect(await screen.findByText("Facility A · Medicine X")).toBeInTheDocument();
+  });
+
+  it("hides stale same-medicine recommendations until transfer analysis refreshes", async () => {
+    const api = stubApi({ holdSecondAnalysis: true });
+    render(<ForecastWorkspace {...coordinatorProps} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /approve transfer lt-x-b-a/i }));
+    await waitFor(() => expect(api.analyzeBodies.length).toBe(2));
+    expect(screen.queryByRole("button", { name: /approve procurement po-x-a/i })).toBeNull();
+
+    await act(async () => api.releaseSecondAnalysis());
+    expect(await screen.findByRole("button", { name: /approve procurement po-x-a/i })).toBeEnabled();
+  });
+
+  it("hides stale same-medicine recommendations until transfer analysis refreshes", async () => {
+    const api = stubApi({ holdSecondAnalysis: true });
+    render(<ForecastWorkspace {...coordinatorProps} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /approve transfer lt-x-b-a/i }));
+    await waitFor(() => expect(api.analyzeBodies.length).toBe(2));
+    expect(screen.queryByRole("button", { name: /approve procurement po-x-a/i })).toBeNull();
+
+    await act(async () => api.releaseSecondAnalysis());
+    expect(await screen.findByRole("button", { name: /approve procurement po-x-a/i })).toBeEnabled();
   });
 
   it("approves a FEFO transfer and posts donor and recipient batch changes", async () => {

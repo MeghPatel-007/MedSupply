@@ -125,12 +125,12 @@ describe("dashboard forecast view", () => {
     expect(within(wasteRow as HTMLElement).getByText("34.6")).toBeVisible();
   });
 
-  it("renders DOI runway against lead time and ranked recommendations with explanations", async () => {
+  it("renders days of inventory against lead time and ranked recommendations with explanations", async () => {
     stubEngine();
 
     render(<ForecastWorkspace {...coordinatorProps} />);
 
-    expect(await screen.findByRole("img", { name: /doi runway vs. lead time/i })).toBeVisible();
+    expect(await screen.findByRole("img", { name: /days of inventory remaining vs. lead time/i })).toBeVisible();
     const recommendations = await screen.findByRole("list", {
       name: /ranked ai recommendations/i,
     });

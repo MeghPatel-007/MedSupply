@@ -4,7 +4,7 @@ function barWidth(value: number, max: number) {
   return `${Math.max(2, (value / max) * 100)}%`;
 }
 
-export function DoiRunwayChart({ forecasts }: { forecasts: MedicineForecast[] }) {
+export function DaysOfInventoryChart({ forecasts }: { forecasts: MedicineForecast[] }) {
   const max = Math.max(
     1,
     ...forecasts.flatMap((forecast) => [forecast.days_of_inventory, forecast.lead_time_days]),
@@ -13,10 +13,10 @@ export function DoiRunwayChart({ forecasts }: { forecasts: MedicineForecast[] })
   return (
     <figure
       role="img"
-      aria-label="DOI runway vs. lead time"
+      aria-label="Days of Inventory Remaining vs. lead time"
       className="rounded-card border border-lichen bg-paper p-6"
     >
-      <figcaption className="label-mono text-abyssal-ink">DOI Runway vs. Lead Time</figcaption>
+      <figcaption className="label-mono text-abyssal-ink">Days of Inventory Remaining vs. Lead Time</figcaption>
       <ul className="mt-5 space-y-4" aria-label="Days of inventory by facility and medicine">
         {forecasts.map((forecast) => (
           <li key={`${forecast.facility_id}-${forecast.medicine_id}`}>
@@ -41,7 +41,7 @@ export function DoiRunwayChart({ forecasts }: { forecasts: MedicineForecast[] })
       </ul>
       <p className="mt-4 text-caption text-graphite">
         <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full bg-abyssal-ink" />
-        DOI runway <span aria-hidden="true">·</span> vertical marker: supplier lead time
+        Days of Inventory Remaining <span aria-hidden="true">·</span> vertical marker: supplier lead time
       </p>
     </figure>
   );
