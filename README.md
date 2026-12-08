@@ -1,6 +1,6 @@
 # MedSupply
 
-> **AI Medicine Supply Intelligence for regional hospital networks**  
+> **AI Medicine Supply Intelligence for regional hospital networks**
 > *Stockout forecasting, expiry waste projection, FEFO redistribution, and human-approved procurement in one staff workspace.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -17,7 +17,7 @@ Regional hospitals hold stock that another facility needs, while fragmented inve
 
 **MedSupply** is a deterministic supply-intelligence workspace. It forecasts demand and expiry risk across a fixed 3-facility, 3-medicine network, ranks feasible **Lateral Transfers** and **Procurement Orders**, explains every recommendation, and changes simulated inventory only after authorized staff approval.
 
-![MedSupply dashboard](web/public/android-chrome-512x512.png)
+![MedSupply network forecast dashboard](docs/dashboard.png)
 
 ---
 
