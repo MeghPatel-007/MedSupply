@@ -56,6 +56,8 @@ async function readJsonBody(request: Request): Promise<unknown | Response> {
   }
 }
 
+export const maxDuration = 60;
+
 export async function POST(request: Request): Promise<Response> {
   const body = await readJsonBody(request);
   if (body instanceof Response) return body;

@@ -1,5 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { nextCookies } from "better-auth/next-js";
@@ -13,7 +15,12 @@ type CreateAuthOptions = {
 };
 
 export function defaultDatabasePath() {
-  return process.env.AUTH_DB_PATH ?? ".data/auth.sqlite";
+  if (process.env.AUTH_DB_PATH) return process.env.AUTH_DB_PATH;
+  // Vercel functions write only to /tmp. Sessions stay valid across instances
+  // through the signed cookie cache configured below.
+  return process.env.VERCEL
+    ? join(tmpdir(), "medsupply", "auth.sqlite")
+    : ".data/auth.sqlite";
 }
 
 /**
@@ -29,7 +36,7 @@ export function createAuth({
     throw new Error("BETTER_AUTH_SECRET must be set in the environment.");
   }
 
-  mkdirSync(".data", { recursive: true });
+  mkdirSync(dirname(databasePath), { recursive: true });
   const database = new DatabaseSync(databasePath);
   database.exec("PRAGMA journal_mode = WAL;");
 
@@ -40,6 +47,16 @@ export function createAuth({
     database,
     emailAndPassword: {
       enabled: true,
+    },
+    session: {
+      // Serverless instances each own a throwaway SQLite file, so the signed
+      // cookie carries the session. Set a shared AUTH_DB_PATH for a long-lived
+      // host that needs server-side revocation.
+      cookieCache: {
+        enabled: true,
+        maxAge: 60 * 60 * 24 * 7,
+        refreshCache: true,
+      },
     },
     user: {
       additionalFields: {
