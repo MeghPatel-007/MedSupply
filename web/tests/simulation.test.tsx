@@ -5,6 +5,21 @@ import { ForecastWorkspace } from "@/components/dashboard/forecast-workspace";
 import type { BaselineResponse } from "@/lib/types";
 import { analysisResponse, baselineSnapshot } from "./fixtures/engine";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+const coordinatorProps = {
+  staff: {
+    id: "coordinator-1",
+    name: "Regional Supply Coordinator",
+    email: "coordinator@medsupply.demo",
+    role: "regional_coordinator" as const,
+    facility: null,
+  },
+  session: { id: "session-1", expiresAt: "2027-01-01T00:00:00.000Z" },
+};
+
 function simulationSnapshot(): BaselineResponse {
   return {
     ...baselineSnapshot,
@@ -88,7 +103,7 @@ describe("browser-held simulation workflow", () => {
 
   it("re-analyzes What-If multiplier and facility and medicine filters", async () => {
     const api = stubApi();
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     const table = await screen.findByRole("table", {
       name: /network inventory & stockout forecast/i,
@@ -119,7 +134,7 @@ describe("browser-held simulation workflow", () => {
 
   it("approves a FEFO transfer and posts donor and recipient batch changes", async () => {
     const api = stubApi();
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     await screen.findByRole("button", { name: /approve transfer lt-x-b-a/i });
     fireEvent.click(screen.getByRole("button", { name: /approve transfer lt-x-b-a/i }));
@@ -148,7 +163,7 @@ describe("browser-held simulation workflow", () => {
 
   it("approves procurement into Pipeline Inventory and suppresses duplicate recommendation", async () => {
     const api = stubApi();
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     fireEvent.click(await screen.findByRole("button", { name: /approve procurement po-x-a/i }));
 
@@ -166,7 +181,7 @@ describe("browser-held simulation workflow", () => {
 
   it("resets simulation state and clears the approval log", async () => {
     const api = stubApi();
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     fireEvent.click(await screen.findByRole("button", { name: /approve procurement po-x-a/i }));
     const actionLog = within(screen.getByRole("region", { name: /approved actions & feedback/i }));

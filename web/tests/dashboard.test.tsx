@@ -4,6 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForecastWorkspace } from "@/components/dashboard/forecast-workspace";
 import { analysisResponse, baselineSnapshot } from "./fixtures/engine";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+const coordinatorProps = {
+  staff: {
+    id: "coordinator-1",
+    name: "Regional Supply Coordinator",
+    email: "coordinator@medsupply.demo",
+    role: "regional_coordinator" as const,
+    facility: null,
+  },
+  session: { id: "session-1", expiresAt: "2027-01-01T00:00:00.000Z" },
+};
+
 function stubEngine() {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
@@ -27,7 +42,7 @@ describe("dashboard forecast view", () => {
   it("loads the baseline and analysis through the BFF proxies", async () => {
     const fetchMock = stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     expect(await screen.findByText("Stockout risk")).toBeInTheDocument();
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
@@ -38,7 +53,7 @@ describe("dashboard forecast view", () => {
   it("shows the four network KPIs from the analysis", async () => {
     stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     const kpis = await screen.findByRole("list", { name: /network key indicators/i });
     const cells = within(kpis).getAllByRole("listitem");
@@ -53,7 +68,7 @@ describe("dashboard forecast view", () => {
   it("renders a semantic table with one row per facility and medicine", async () => {
     stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     const table = await screen.findByRole("table", {
       name: /network inventory & stockout forecast/i,
@@ -75,7 +90,7 @@ describe("dashboard forecast view", () => {
   it("pairs every status badge with an icon and a text label", async () => {
     stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     const table = await screen.findByRole("table", {
       name: /network inventory & stockout forecast/i,
@@ -97,7 +112,7 @@ describe("dashboard forecast view", () => {
   it("keeps the expiry waste signal visible for the near-expiry batch", async () => {
     stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     const table = await screen.findByRole("table", {
       name: /network inventory & stockout forecast/i,
@@ -113,7 +128,7 @@ describe("dashboard forecast view", () => {
   it("renders DOI runway against lead time and ranked recommendations with explanations", async () => {
     stubEngine();
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     expect(await screen.findByRole("img", { name: /doi runway vs. lead time/i })).toBeVisible();
     const recommendations = await screen.findByRole("list", {
@@ -131,7 +146,7 @@ describe("dashboard forecast view", () => {
   it("announces a loading state before the engine responds", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
 
-    render(<ForecastWorkspace />);
+    render(<ForecastWorkspace {...coordinatorProps} />);
 
     expect(screen.getByText(/loading forecast/i)).toHaveAttribute("role", "status");
   });
