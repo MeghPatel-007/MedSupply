@@ -46,12 +46,14 @@ export function HeroLanding() {
       </nav>
 
       <section className="mx-auto w-full max-w-[1200px] px-6 pt-20 pb-28 sm:pt-28">
-        <p className="label-mono text-graphite">Regional medicine supply intelligence</p>
-        <h1 className="mt-8 max-w-[900px] text-[58px] leading-[1.02] tracking-[-0.02em] sm:text-[89px] lg:text-[111px]">
-          Predict the stockout. Move the medicine.
-        </h1>
+        <div className="motion-hero-lead">
+          <p className="label-mono text-graphite">Regional medicine supply intelligence</p>
+          <h1 className="mt-8 max-w-[900px] text-[58px] leading-[1.02] tracking-[-0.02em] sm:text-[89px] lg:text-[111px]">
+            Predict the stockout. Move the medicine.
+          </h1>
+        </div>
 
-        <div className="mt-24 flex flex-col gap-10 sm:mt-40 sm:flex-row sm:items-end sm:justify-between">
+        <div className="motion-hero-support mt-24 flex flex-col gap-10 sm:mt-40 sm:flex-row sm:items-end sm:justify-between">
           <p className="max-w-[520px] text-body text-paper/70">
             MedSupply watches Facilities A, B and C across Medicines X, Y and Z, then
             recommends the transfers and orders that protect patients first.
@@ -59,12 +61,12 @@ export function HeroLanding() {
 
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-3 self-start rounded-button bg-paper py-2 pr-2 pl-4 label-mono text-abyssal-ink"
+            className="hero-cta inline-flex items-center gap-3 self-start rounded-button bg-paper py-2 pr-2 pl-4 label-mono text-abyssal-ink"
           >
             ENTER WORKSPACE
             <span
               data-testid="cta-arrow"
-              className="flex size-10 items-center justify-center rounded-button bg-bioluminescent-lime"
+              className="hero-cta-arrow flex size-10 items-center justify-center rounded-button bg-bioluminescent-lime"
             >
               <ArrowRight aria-hidden="true" className="size-4" />
             </span>

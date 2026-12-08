@@ -340,13 +340,25 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
 
       <section className="bg-bone-white">
         <div className="mx-auto w-full max-w-[1200px] space-y-6 px-6 py-10">
-          <div role="tablist" aria-label="Dashboard views" className="flex gap-2 border-b border-lichen">
+          <div
+            role="tablist"
+            aria-label="Dashboard views"
+            className="flex gap-2 border-b border-lichen"
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              const nextView = activeView === "workspace" ? "settings" : "workspace";
+              setActiveView(nextView);
+              document.getElementById(`${nextView}-tab`)?.focus();
+            }}
+          >
             <button
               type="button"
               role="tab"
               id="workspace-tab"
               aria-controls="workspace-panel"
               aria-selected={activeView === "workspace"}
+              tabIndex={activeView === "workspace" ? 0 : -1}
               onClick={() => setActiveView("workspace")}
               className="border-b-2 border-transparent px-4 py-3 label-mono text-graphite aria-selected:border-abyssal-ink aria-selected:text-abyssal-ink"
             >
@@ -358,6 +370,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
               id="settings-tab"
               aria-controls="settings-panel"
               aria-selected={activeView === "settings"}
+              tabIndex={activeView === "settings" ? 0 : -1}
               onClick={() => setActiveView("settings")}
               className="border-b-2 border-transparent px-4 py-3 label-mono text-graphite aria-selected:border-abyssal-ink aria-selected:text-abyssal-ink"
             >

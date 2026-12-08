@@ -10,7 +10,7 @@ export default async function LoginPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center bg-bone-white px-6 py-16">
-      <div className="w-full max-w-[460px] rounded-card border border-lichen bg-paper p-10">
+      <div className="motion-login-card w-full max-w-[460px] rounded-card border border-lichen bg-paper p-10">
         <LoginForm />
       </div>
     </main>

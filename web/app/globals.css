@@ -1,6 +1,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400&family=Roboto+Mono:wght@400&display=swap");
 @import "tailwindcss";
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 /* Design tokens transcribed from docs/DESIGN.md. Aspekta is substituted by
    Inter Tight at the single 400 weight the system allows. */
 @theme {
@@ -60,6 +64,79 @@
 
   .band-dark :focus-visible {
     outline-color: var(--color-bioluminescent-lime);
+  }
+}
+
+button:not(:disabled) {
+  transition:
+    transform 140ms var(--ease-out),
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-hero-lead {
+    animation: rise-in 420ms var(--ease-out) both;
+  }
+
+  .motion-hero-support {
+    animation: rise-in 360ms var(--ease-out) 80ms both;
+  }
+
+  .motion-login-card {
+    animation: fade-in 180ms var(--ease-out) both;
+  }
+
+  .hero-cta-arrow {
+    transition: transform 160ms var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-cta:hover .hero-cta-arrow {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-hero-lead,
+  .motion-hero-support,
+  .motion-login-card {
+    animation: fade-in 180ms ease-out both;
+    animation-delay: 0ms;
+  }
+
+  button:not(:disabled) {
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: none;
   }
 }
 

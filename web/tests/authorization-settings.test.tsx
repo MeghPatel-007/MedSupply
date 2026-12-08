@@ -107,6 +107,21 @@ describe("staff authorization and dashboard settings", () => {
     expect(screen.getByRole("button", { name: /approve procurement po-x-b/i })).toBeEnabled();
   });
 
+  it("supports arrow-key navigation between dashboard tabs", async () => {
+    stubApi();
+    render(<ForecastWorkspace {...coordinator} />);
+
+    const workspaceTab = screen.getByRole("tab", { name: "Workspace" });
+    const settingsTab = screen.getByRole("tab", { name: "Settings" });
+    fireEvent.keyDown(workspaceTab, { key: "ArrowRight" });
+
+    expect(settingsTab).toHaveAttribute("aria-selected", "true");
+    expect(settingsTab).toHaveFocus();
+    fireEvent.keyDown(settingsTab, { key: "ArrowLeft" });
+    expect(workspaceTab).toHaveAttribute("aria-selected", "true");
+    expect(workspaceTab).toHaveFocus();
+  });
+
   it("shows profile, authorization scope, session, theme, reset and sign-out settings", async () => {
     stubApi();
     render(<ForecastWorkspace {...pharmacist} />);
