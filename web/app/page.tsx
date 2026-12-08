@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { HeroLanding } from "@/components/hero/hero-landing";
 
 export default function HomePage() {
-  // Hero Landing ships in a later ticket; the workspace is the entry point today.
-  redirect("/dashboard");
+  return <HeroLanding />;
 }

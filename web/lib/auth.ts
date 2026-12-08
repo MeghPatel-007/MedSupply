@@ -1,0 +1,112 @@
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+import { betterAuth } from "better-auth";
+import { getMigrations } from "better-auth/db/migration";
+import { nextCookies } from "better-auth/next-js";
+
+import { DEMO_STAFF } from "./demo-staff";
+
+type CreateAuthOptions = {
+  databasePath?: string;
+  secret?: string;
+  baseURL?: string;
+};
+
+export function defaultDatabasePath() {
+  return process.env.AUTH_DB_PATH ?? path.join(process.cwd(), ".data", "auth.sqlite");
+}
+
+/**
+ * One SQLite file inside the container, per ADR-0002. The secret is read from
+ * the environment only; production refuses to boot without it.
+ */
+export function createAuth({
+  databasePath = defaultDatabasePath(),
+  secret = process.env.BETTER_AUTH_SECRET,
+  baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+}: CreateAuthOptions = {}) {
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("BETTER_AUTH_SECRET must be set in the environment.");
+  }
+
+  mkdirSync(path.dirname(path.resolve(databasePath)), { recursive: true });
+  const database = new DatabaseSync(databasePath);
+  database.exec("PRAGMA journal_mode = WAL;");
+
+  const auth = betterAuth({
+    appName: "MedSupply",
+    baseURL,
+    secret,
+    database,
+    emailAndPassword: {
+      enabled: true,
+    },
+    user: {
+      additionalFields: {
+        // Set by the seed (or a later admin flow), never by public sign-up.
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "facility_pharmacist",
+          input: false,
+        },
+        facility: {
+          type: "string",
+          required: false,
+          input: false,
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+
+  return { auth, database };
+}
+
+export type AuthContext = ReturnType<typeof createAuth>;
+
+/**
+ * Better Auth has no built-in migrate-on-boot. Migrations and demo staff seeding
+ * run once per process on the first auth request (or from instrumentation.ts).
+ */
+export async function migrateAndSeed({ auth, database }: AuthContext) {
+  const { runMigrations } = await getMigrations(auth.options);
+  await runMigrations();
+
+  const findUser = database.prepare('SELECT id FROM "user" WHERE email = ?');
+  const assignScope = database.prepare(
+    'UPDATE "user" SET role = ?, facility = ? WHERE email = ?',
+  );
+
+  for (const staff of DEMO_STAFF) {
+    if (!findUser.get(staff.email)) {
+      await auth.api.signUpEmail({
+        body: {
+          email: staff.email,
+          password: staff.password,
+          name: staff.name,
+        },
+      });
+    }
+    assignScope.run(staff.role, staff.facility, staff.email);
+  }
+}
+
+let context: AuthContext | null = null;
+let ready: Promise<AuthContext> | null = null;
+
+export function getAuthContext() {
+  context ??= createAuth();
+  return context;
+}
+
+export function ensureAuthReady() {
+  ready ??= (async () => {
+    const current = getAuthContext();
+    await migrateAndSeed(current);
+    return current;
+  })();
+  return ready;
+}

@@ -28,6 +28,7 @@ next-env.d.ts
 *.sqlite3
 *.db-wal
 *.db-shm
+.data/
 
 # Environment
 .env
