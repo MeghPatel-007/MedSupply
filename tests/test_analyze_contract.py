@@ -92,6 +92,15 @@ def test_unknown_inventory_facility_is_rejected():
     assert "Unknown facility_id" in response.text
 
 
+def test_unknown_inventory_medicine_is_rejected():
+    body = snapshot([record("A", "M", batches=[("A-M-01", 10, 120)])])
+
+    response = client.post("/analyze", json={"snapshot": body})
+
+    assert response.status_code == 422
+    assert "Unknown medicine_id" in response.text
+
+
 def test_duplicate_inventory_record_is_rejected():
     body = snapshot(
         [

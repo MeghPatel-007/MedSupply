@@ -50,8 +50,6 @@ def plan_transfers(
 
         draws = draw_fefo(records[donor_key], quantity, parameters.e_min_usable)
         quantity = sum(take for _, take in draws)
-        if quantity < MIN_TRANSFER_UNITS:
-            continue
 
         waste = waste_by_batch(candidate.donor)
         donor_left[donor_key] = donor_available - quantity
