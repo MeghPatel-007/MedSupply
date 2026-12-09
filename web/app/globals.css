@@ -69,14 +69,9 @@
 
 button:not(:disabled) {
   transition:
-    transform 140ms var(--ease-out),
     color 160ms ease,
     background-color 160ms ease,
     border-color 160ms ease;
-}
-
-button:not(:disabled):active {
-  transform: scale(0.98);
 }
 
 @keyframes rise-in {
@@ -109,6 +104,18 @@ button:not(:disabled):active {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled) {
+    transition:
+      transform 140ms var(--ease-out),
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
   .motion-hero-lead {
     animation: rise-in 420ms var(--ease-out) both;
   }
@@ -141,10 +148,7 @@ button:not(:disabled):active {
   }
 
   button:not(:disabled) {
-    transition:
-      color 160ms ease,
-      background-color 160ms ease,
-      border-color 160ms ease;
+    transition: none;
   }
 
   button:not(:disabled):active {
