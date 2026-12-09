@@ -1,4 +1,4 @@
-import type { BaselineResponse, MedicineForecast } from "@/lib/types";
+import type { ForecastRow } from "@/lib/workspace/forecast-view";
 
 function percent(value: number, max: number) {
   return `${(value / max) * 100}%`;
@@ -6,30 +6,15 @@ function percent(value: number, max: number) {
 
 export function DaysOfInventoryChart({
   forecasts,
-  snapshot,
 }: {
-  forecasts: MedicineForecast[];
-  snapshot: BaselineResponse;
+  forecasts: ForecastRow[];
 }) {
-  function projectedDays(forecast: MedicineForecast) {
-    const record = snapshot.inventory.find(
-      (candidate) =>
-        candidate.facility_id === forecast.facility_id &&
-        candidate.medicine_id === forecast.medicine_id,
-    );
-    const demand = Math.max(
-      forecast.predicted_daily_demand,
-      snapshot.parameters.epsilon,
-    );
-    return (forecast.on_hand + (record?.pipeline_inventory ?? 0)) / demand;
-  }
-
   const max = Math.max(
     1,
     ...forecasts.flatMap((forecast) => [
       forecast.days_of_inventory,
       forecast.lead_time_days,
-      projectedDays(forecast),
+      forecast.days_after_pipeline,
     ]),
   );
 
@@ -44,7 +29,7 @@ export function DaysOfInventoryChart({
       </figcaption>
       <ul className="mt-5 space-y-4" aria-label="Days of inventory by facility and medicine">
         {forecasts.map((forecast) => {
-          const afterPipeline = projectedDays(forecast);
+          const afterPipeline = forecast.days_after_pipeline;
           const pipelineWidth = Math.max(
             0,
             ((afterPipeline - forecast.days_of_inventory) / max) * 100,

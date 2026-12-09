@@ -12,109 +12,12 @@ import type { FacilityId, StaffRole } from "@/lib/demo-staff";
 import type {
   AnalysisResponse,
   BaselineResponse,
-  InventoryRecord,
   LateralTransfer,
   ProcurementOrder,
 } from "@/lib/types";
-
-function applyTransfer(snapshot: BaselineResponse, transfer: LateralTransfer) {
-  const inventory = snapshot.inventory.map((record) => ({
-    ...record,
-    batches: record.batches.map((batch) => ({ ...batch })),
-  }));
-  const donor = inventory.find(
-    (record) =>
-      record.facility_id === transfer.donor_facility_id &&
-      record.medicine_id === transfer.medicine_id,
-  );
-  const recipient = inventory.find(
-    (record) =>
-      record.facility_id === transfer.recipient_facility_id &&
-      record.medicine_id === transfer.medicine_id,
-  );
-  if (!donor || !recipient) throw new Error("Transfer inventory record is missing.");
-
-  let remaining = transfer.quantity;
-  const moved: InventoryRecord["batches"] = [];
-  for (const batchId of transfer.batch_ids) {
-    const batch = donor.batches.find((candidate) => candidate.batch_id === batchId);
-    if (!batch || remaining <= 0) continue;
-    const quantity = Math.min(batch.quantity, remaining);
-    if (quantity <= 0) continue;
-    batch.quantity -= quantity;
-    remaining -= quantity;
-    moved.push({
-      ...batch,
-      quantity,
-      days_to_expiry: Math.max(0, batch.days_to_expiry - transfer.transit_days),
-    });
-  }
-  if (remaining > 1e-6) throw new Error("Transfer batch stock changed. Re-run analysis before approval.");
-
-  recipient.batches.push(...moved);
-  return { ...snapshot, inventory };
-}
-
-function applyProcurement(snapshot: BaselineResponse, order: ProcurementOrder) {
-  let found = false;
-  const inventory = snapshot.inventory.map((record) => {
-    if (record.facility_id !== order.facility_id || record.medicine_id !== order.medicine_id) {
-      return record;
-    }
-    found = true;
-    return { ...record, pipeline_inventory: record.pipeline_inventory + order.order_qty };
-  });
-  if (!found) throw new Error("Procurement inventory record is missing.");
-  return { ...snapshot, inventory };
-}
-
-function filteredAnalysis(
-  analysis: AnalysisResponse,
-  facilityId: string,
-  medicineId: string,
-  pendingActionIds: string[],
-): AnalysisResponse {
-  const forecasts = analysis.forecasts.filter(
-    (forecast) =>
-      (facilityId === "all" || forecast.facility_id === facilityId) &&
-      (medicineId === "all" || forecast.medicine_id === medicineId),
-  );
-  const facilityIds = new Set(forecasts.map((forecast) => forecast.facility_id));
-  const medicineIds = new Set(forecasts.map((forecast) => forecast.medicine_id));
-  return {
-    ...analysis,
-    forecasts,
-    transfers: analysis.transfers.filter(
-      (transfer) =>
-        !pendingActionIds.includes(transfer.transfer_id) &&
-        (facilityId === "all" ||
-          transfer.donor_facility_id === facilityId ||
-          transfer.recipient_facility_id === facilityId) &&
-        (medicineId === "all" || transfer.medicine_id === medicineId),
-    ),
-    procurement_orders: analysis.procurement_orders.filter(
-      (order) =>
-        !pendingActionIds.includes(order.order_id) &&
-        (facilityId === "all" || order.facility_id === facilityId) &&
-        (medicineId === "all" || order.medicine_id === medicineId),
-    ),
-    kpis: {
-      facilities: facilityIds.size,
-      medicines: medicineIds.size,
-      stockout_risks: forecasts.filter((forecast) => forecast.stockout_risk).length,
-      waste_risk_batches: forecasts.reduce(
-        (total, forecast) =>
-          total + forecast.batch_projections.filter((batch) => batch.waste_risk).length,
-        0,
-      ),
-      projected_waste_units: forecasts.reduce(
-        (total, forecast) => total + forecast.projected_waste_units,
-        0,
-      ),
-      units_on_hand: forecasts.reduce((total, forecast) => total + forecast.on_hand, 0),
-    },
-  };
-}
+import { approvalRestriction } from "@/lib/workspace/approval";
+import { deriveForecastView } from "@/lib/workspace/forecast-view";
+import { applyLateralTransfer, applyProcurementOrder } from "@/lib/workspace/simulation";
 
 /**
  * Browser-held simulation state (ADR-0001). Every change re-runs the stateless
@@ -190,39 +93,25 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
     };
   }, [snapshot, surgeMultiplier, facilityFilter, medicineFilter]);
 
-  const visibleAnalysis = useMemo(
+  const view = useMemo(
     () =>
-      analysis
-        ? filteredAnalysis(analysis, facilityFilter, medicineFilter, pendingActionIds)
+      analysis && snapshot
+        ? deriveForecastView(analysis, snapshot, facilityFilter, medicineFilter, pendingActionIds)
         : null,
-    [analysis, facilityFilter, medicineFilter, pendingActionIds],
+    [analysis, snapshot, facilityFilter, medicineFilter, pendingActionIds],
   );
-  const visiblePipelineInventory = snapshot?.inventory.reduce(
-    (total, record) =>
-      (facilityFilter === "all" || record.facility_id === facilityFilter) &&
-      (medicineFilter === "all" || record.medicine_id === medicineFilter)
-        ? total + record.pipeline_inventory
-        : total,
-    0,
-  ) ?? 0;
-
-  function restrictionForFacilities(facilityIds: string[]) {
-    if (staff.role === "regional_coordinator") return null;
-    if (!staff.facility) return "No facility assigned; approval is unavailable.";
-    return facilityIds.includes(staff.facility)
-      ? null
-      : `Only actions involving Facility ${staff.facility} can be approved by your Facility Pharmacist role.`;
-  }
+  const visibleAnalysis = view?.analysis ?? null;
+  const visiblePipelineInventory = view?.pipelineInventory ?? 0;
 
   function transferRestriction(transfer: LateralTransfer) {
-    return restrictionForFacilities([
+    return approvalRestriction(staff, [
       transfer.donor_facility_id,
       transfer.recipient_facility_id,
     ]);
   }
 
   function procurementRestriction(order: ProcurementOrder) {
-    return restrictionForFacilities([order.facility_id]);
+    return approvalRestriction(staff, [order.facility_id]);
   }
 
   function approveTransfer(transfer: LateralTransfer) {
@@ -233,7 +122,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
       return;
     }
     try {
-      setSnapshot(applyTransfer(snapshot, transfer));
+      setSnapshot(applyLateralTransfer(snapshot, transfer));
       const staleIds = [
         ...(analysis?.transfers
           .filter((candidate) => candidate.medicine_id === transfer.medicine_id)
@@ -258,7 +147,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
       return;
     }
     try {
-      setSnapshot(applyProcurement(snapshot, order));
+      setSnapshot(applyProcurementOrder(snapshot, order));
       setPendingActionIds((ids) => [...ids, order.order_id]);
       setApprovedActions((actions) => [`Procurement ${order.order_id} approved`, ...actions]);
       toast.success(`Procurement ${order.order_id} approved`);
@@ -418,14 +307,11 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
             <p role="status" className="label-mono text-graphite">Loading forecast…</p>
           ) : null}
 
-          {visibleAnalysis ? (
+          {view && visibleAnalysis ? (
             <>
               <div className="grid gap-6 lg:grid-cols-2">
                 {snapshot ? (
-                  <DaysOfInventoryChart
-                    forecasts={visibleAnalysis.forecasts}
-                    snapshot={snapshot}
-                  />
+                  <DaysOfInventoryChart forecasts={view.rows} />
                 ) : null}
                 <Recommendations
                   analysis={visibleAnalysis}
@@ -436,7 +322,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
                 />
               </div>
               <ForecastTable
-                forecasts={visibleAnalysis.forecasts}
+                forecasts={view.rows}
                 inventory={snapshot?.inventory ?? []}
               />
             </>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { staffFacilityLabel, staffRoleLabel } from "@/lib/demo-staff";
 import type { FacilityId, StaffRole } from "@/lib/demo-staff";
+import { authorizationScopeCopy } from "@/lib/workspace/approval";
 
 type WorkspaceSettingsProps = {
   staff: {
@@ -28,7 +29,7 @@ export function WorkspaceSettings({
   resetting,
 }: WorkspaceSettingsProps) {
   const [theme, setTheme] = useState<Theme>("light");
-  const isCoordinator = staff.role === "regional_coordinator";
+  const scope = authorizationScopeCopy(staff);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -64,21 +65,13 @@ export function WorkspaceSettings({
           <div>
             <dt className="label-mono text-graphite">Permitted</dt>
             <dd className="mt-1 text-body text-abyssal-ink">
-              {isCoordinator
-                ? "Approve any Lateral Transfer or Procurement Order across Facilities A, B and C."
-                : staff.facility
-                  ? `Approve transfers and procurement involving Facility ${staff.facility}.`
-                  : "No approvals until a facility is assigned."}
+              {scope.permitted}
             </dd>
           </div>
           <div>
             <dt className="label-mono text-graphite">Restricted</dt>
             <dd className="mt-1 text-body text-abyssal-ink">
-              {isCoordinator
-                ? "None."
-                : staff.facility
-                  ? `Cannot approve actions that do not involve Facility ${staff.facility}.`
-                  : "All Lateral Transfer and Procurement Order approvals."}
+              {scope.restricted}
             </dd>
           </div>
         </dl>
