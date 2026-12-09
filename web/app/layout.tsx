@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Inter_Tight, Roboto_Mono } from "next/font/google";
 import "./globals.css";
+
+const interTight = Inter_Tight({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
+});
+const robotoMono = Roboto_Mono({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-roboto-mono",
+});
 
 export const metadata: Metadata = {
   title: "MedSupply — Medicine Supply Intelligence",
@@ -19,7 +31,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full">
+    <html
+      lang="en"
+      className={`h-full ${interTight.variable} ${robotoMono.variable}`}
+    >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
