@@ -13,6 +13,9 @@ import type {
   ProcurementOrder,
 } from "@/lib/types";
 
+/** Float slack when checking that a FEFO draw covers the full transfer quantity. */
+const QUANTITY_TOLERANCE = 1e-6;
+
 /** FEFO draw of an approved Lateral Transfer from donor batches into the recipient. */
 export function applyLateralTransfer(
   snapshot: BaselineResponse,
@@ -49,7 +52,7 @@ export function applyLateralTransfer(
       days_to_expiry: Math.max(0, batch.days_to_expiry - transfer.transit_days),
     });
   }
-  if (remaining > 1e-6) {
+  if (remaining > QUANTITY_TOLERANCE) {
     throw new Error("Transfer batch stock changed. Re-run analysis before approval.");
   }
 

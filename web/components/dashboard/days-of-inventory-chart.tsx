@@ -1,7 +1,10 @@
 import type { ForecastRow } from "@/lib/workspace/forecast-view";
 
+const PERCENT_SCALE = 100;
+const MIN_SCALE_DAYS = 1;
+
 function percent(value: number, max: number) {
-  return `${(value / max) * 100}%`;
+  return `${(value / max) * PERCENT_SCALE}%`;
 }
 
 export function DaysOfInventoryChart({
@@ -10,7 +13,7 @@ export function DaysOfInventoryChart({
   forecasts: ForecastRow[];
 }) {
   const max = Math.max(
-    1,
+    MIN_SCALE_DAYS,
     ...forecasts.flatMap((forecast) => [
       forecast.days_of_inventory,
       forecast.lead_time_days,
