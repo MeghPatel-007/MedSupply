@@ -2,6 +2,13 @@
 
 from pydantic import BaseModel, Field
 
+from ai_engine.config import (
+    DEFAULT_BUFFER_DAYS,
+    DEFAULT_E_MIN_USABLE,
+    DEFAULT_EPSILON,
+    DEFAULT_SURGE_MULTIPLIER,
+)
+
 
 class Batch(BaseModel):
     """A distinct batch of a medicine at a facility."""
@@ -43,9 +50,9 @@ class InventoryRecord(BaseModel):
 class ForecastParameters(BaseModel):
     """Network-wide thresholds used by the FR-1 and FR-2 formulas."""
 
-    buffer_days: float = 2.0
-    e_min_usable: float = 3.0
-    epsilon: float = 0.01
+    buffer_days: float = DEFAULT_BUFFER_DAYS
+    e_min_usable: float = DEFAULT_E_MIN_USABLE
+    epsilon: float = DEFAULT_EPSILON
 
 
 class BaselineResponse(BaseModel):
@@ -161,7 +168,7 @@ class ProcurementOrder(BaseModel):
 class AnalyzeRequest(BaseModel):
     """Stateless analysis input: the current snapshot plus the scenario surge."""
 
-    surge_multiplier: float = Field(default=1.0, gt=0)
+    surge_multiplier: float = Field(default=DEFAULT_SURGE_MULTIPLIER, gt=0)
     snapshot: BaselineResponse | None = None
 
 

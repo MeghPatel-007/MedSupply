@@ -214,6 +214,7 @@ The Vitest suite tests the UI and Better Auth seams while stubbing engine HTTP r
 MedSupply/
 ├── ai_engine/               # Stateless FastAPI engine
 │   ├── main.py              # /health, /baseline, /analyze
+│   ├── config.py            # Network defaults for thresholds and surge
 │   ├── baseline.py          # Deterministic 3x3 network data
 │   ├── network.py           # Road distances and transit days
 │   ├── planning.py          # Planning thresholds and Reorder Point
