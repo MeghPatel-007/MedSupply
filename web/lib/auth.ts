@@ -14,13 +14,13 @@ type CreateAuthOptions = {
   baseURL?: string;
 };
 
-/** Signed cookie cache lifetime, matching the demo session expectation. */
+/** Signed cookie cache lifetime for stateless Vercel instances. */
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+const USE_SERVERLESS_SESSION_CACHE = process.env.VERCEL === "1";
 
 export function defaultDatabasePath(): string {
   if (process.env.AUTH_DB_PATH) return process.env.AUTH_DB_PATH;
-  // Vercel functions write only to /tmp. Sessions stay valid across instances
-  // through the signed cookie cache configured below.
+  // Vercel functions write only to /tmp, so they use signed session cookies.
   return process.env.VERCEL
     ? join(tmpdir(), "medsupply", "auth.sqlite")
     : ".data/auth.sqlite";
@@ -52,13 +52,11 @@ export function createAuth({
       enabled: true,
     },
     session: {
-      // Serverless instances each own a throwaway SQLite file, so the signed
-      // cookie carries the session. Set a shared AUTH_DB_PATH for a long-lived
-      // host that needs server-side revocation.
       cookieCache: {
-        enabled: true,
+        // Vercel functions do not share SQLite. This cache lets each instance
+        // verify sessions; revocation takes effect when the signed cache expires.
+        enabled: USE_SERVERLESS_SESSION_CACHE,
         maxAge: SESSION_MAX_AGE_SECONDS,
-        refreshCache: true,
       },
     },
     user: {

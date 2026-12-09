@@ -127,6 +127,13 @@ describe("better auth staff accounts", () => {
       headers: new Headers({ cookie: applySetCookies(cookie, signOut) }),
     });
     expect(after).toBeNull();
+
+    if (process.env.VERCEL !== "1") {
+      const revoked = await context.auth.api.getSession({
+        headers: new Headers({ cookie }),
+      });
+      expect(revoked).toBeNull();
+    }
   });
 
   it("has no session without a cookie", async () => {
