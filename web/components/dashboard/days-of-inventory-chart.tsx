@@ -21,7 +21,7 @@ export function DaysOfInventoryChart({
   return (
     <figure
       role="img"
-      aria-label="Current Days of Inventory Remaining and coverage after Pipeline Inventory vs. lead time"
+      aria-label="Days of Inventory Remaining vs. Lead Time, including coverage after Pipeline Inventory"
       className="rounded-card border border-lichen bg-paper p-6"
     >
       <figcaption className="label-mono text-abyssal-ink">
