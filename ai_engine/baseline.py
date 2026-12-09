@@ -124,16 +124,6 @@ INVENTORY = [
 
 PARAMETERS = ForecastParameters()
 
-# FR-3 transfer cost and shelf-life budget for the simulated road network.
-# Symmetric because every transfer uses the same road in either direction.
-TRANSIT_DAYS = 1.0
-UNKNOWN_DISTANCE_KM = 999.0
-FACILITY_DISTANCES: dict[frozenset[str], float] = {
-    frozenset(("A", "B")): 45.0,
-    frozenset(("B", "C")): 60.0,
-    frozenset(("A", "C")): 105.0,
-}
-
 
 def baseline() -> BaselineResponse:
     """Return a fresh copy of the calibrated baseline snapshot."""

@@ -3,7 +3,8 @@
 import numpy as np
 
 from ai_engine.explainer import alert_explanation
-from ai_engine.optimizer import plan_procurement, plan_transfers
+from ai_engine.procurement import plan_procurement
+from ai_engine.transfers import plan_transfers
 from ai_engine.schemas import (
     AnalysisResponse,
     BatchProjection,

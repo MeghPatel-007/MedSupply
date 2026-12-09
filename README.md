@@ -215,14 +215,17 @@ MedSupply/
 ├── ai_engine/               # Stateless FastAPI engine
 │   ├── main.py              # /health, /baseline, /analyze
 │   ├── baseline.py          # Deterministic 3x3 network data
+│   ├── network.py           # Road distances and transit days
+│   ├── planning.py          # Planning thresholds and Reorder Point
 │   ├── forecaster.py        # FR-1 demand, DOI, batch projection
-│   ├── optimizer.py         # Transfers and procurement netting
+│   ├── transfers.py         # FR-3 candidate ranking and FEFO allocation
+│   ├── procurement.py       # FR-4 order sizing with transfer netting
 │   ├── explainer.py         # Structured Why / Affected / Outcome
 │   └── schemas.py           # Request and response contracts
 ├── web/                     # Next.js app
 │   ├── app/                 # Landing, login, dashboard, BFF routes
 │   ├── components/          # Dashboard slices and UI primitives
-│   ├── lib/                 # Engine client, auth, session, formatting
+│   ├── lib/                 # Engine client, auth, session, workspace derivations
 │   ├── public/              # Icons and web app manifest
 │   └── tests/               # Vitest suites
 ├── docs/
