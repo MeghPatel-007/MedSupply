@@ -4,7 +4,7 @@ Tests drive the HTTP seam only; these helpers shape request bodies instead of
 stubbing engine internals.
 """
 
-from typing import Iterable
+from collections.abc import Iterable
 
 
 def record(

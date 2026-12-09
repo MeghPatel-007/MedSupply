@@ -12,7 +12,6 @@ from ai_engine.schemas import (
     ProcurementOrder,
 )
 
-
 METRIC_PRECISION = 4
 
 

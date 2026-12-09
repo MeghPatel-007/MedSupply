@@ -5,16 +5,16 @@ import numpy as np
 from ai_engine.explainer import alert_explanation
 from ai_engine.planning import days_of_inventory
 from ai_engine.procurement import plan_procurement
-from ai_engine.transfers import plan_transfers
 from ai_engine.schemas import (
     AnalysisResponse,
-    BatchProjection,
     BaselineResponse,
+    BatchProjection,
     ForecastParameters,
     InventoryRecord,
     MedicineForecast,
     NetworkKpis,
 )
+from ai_engine.transfers import plan_transfers
 
 
 def predicted_daily_demand(record: InventoryRecord, surge_multiplier: float) -> float:
