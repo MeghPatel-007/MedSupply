@@ -1,4 +1,5 @@
 import { engineUnavailable, fetchEngine } from "@/lib/engine";
+import { requireStaffSession } from "@/lib/session";
 
 const MAX_REQUEST_BYTES = 1_048_576;
 
@@ -59,6 +60,14 @@ async function readJsonBody(request: Request): Promise<unknown | Response> {
 export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<Response> {
+  try {
+    if (!(await requireStaffSession(request.headers))) {
+      return Response.json({ error: "Authentication required" }, { status: 401 });
+    }
+  } catch {
+    return Response.json({ error: "Authentication unavailable" }, { status: 503 });
+  }
+
   const body = await readJsonBody(request);
   if (body instanceof Response) return body;
 

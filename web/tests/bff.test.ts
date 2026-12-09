@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as analyze } from "@/app/api/analyze/route";
 import { GET as baseline } from "@/app/api/baseline/route";
+import { requireStaffSession } from "@/lib/session";
+
+vi.mock("@/lib/session", () => ({ requireStaffSession: vi.fn() }));
 
 const snapshot = {
   facilities: [{ id: "A", name: "Facility A", has_cold_chain: true }],
@@ -13,6 +16,16 @@ const snapshot = {
 describe("engine proxy routes", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
+    vi.mocked(requireStaffSession).mockResolvedValue({
+      user: {
+        id: "staff-coordinator",
+        name: "Coordinator",
+        email: "coordinator@example.test",
+        role: "regional_coordinator",
+        facility: null,
+      },
+      session: { id: "session-1", expiresAt: new Date("2027-01-01") },
+    });
   });
 
   it("proxies GET /api/baseline to the engine baseline endpoint", async () => {
@@ -24,7 +37,7 @@ describe("engine proxy routes", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const response = await baseline();
+    const response = await baseline(new Request("http://localhost/api/baseline"));
 
     expect(fetchMock).toHaveBeenCalledWith(
       "http://127.0.0.1:8000/baseline",
@@ -32,6 +45,17 @@ describe("engine proxy routes", () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(snapshot);
+  });
+
+  it("rejects an unauthenticated baseline request without calling the engine", async () => {
+    vi.mocked(requireStaffSession).mockResolvedValueOnce(null);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await baseline(new Request("http://localhost/api/baseline"));
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("forwards the analyzed snapshot and surge multiplier", async () => {
@@ -56,6 +80,22 @@ describe("engine proxy routes", () => {
       snapshot,
     });
     expect(response.status).toBe(200);
+  });
+
+  it("rejects an unauthenticated analysis request before parsing or calling the engine", async () => {
+    vi.mocked(requireStaffSession).mockResolvedValueOnce(null);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{",
+    });
+
+    const response = await analyze(request);
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("forwards engine validation failures with their status", async () => {
@@ -125,7 +165,7 @@ describe("engine proxy routes", () => {
   it("answers 502 when the engine is unreachable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
 
-    const response = await baseline();
+    const response = await baseline(new Request("http://localhost/api/baseline"));
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "AI engine unavailable" });
