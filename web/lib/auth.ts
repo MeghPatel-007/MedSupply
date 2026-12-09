@@ -14,6 +14,9 @@ type CreateAuthOptions = {
   baseURL?: string;
 };
 
+/** Signed cookie cache lifetime, matching the demo session expectation. */
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+
 export function defaultDatabasePath() {
   if (process.env.AUTH_DB_PATH) return process.env.AUTH_DB_PATH;
   // Vercel functions write only to /tmp. Sessions stay valid across instances
@@ -54,7 +57,7 @@ export function createAuth({
       // host that needs server-side revocation.
       cookieCache: {
         enabled: true,
-        maxAge: 60 * 60 * 24 * 7,
+        maxAge: SESSION_MAX_AGE_SECONDS,
         refreshCache: true,
       },
     },

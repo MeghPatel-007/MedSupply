@@ -34,11 +34,17 @@ type ForecastWorkspaceProps = {
   session: { id: string; expiresAt: string };
 };
 
+const TOAST_DURATION_MS = 5000;
+const SURGE_DEFAULT = 1;
+const SURGE_MIN = 0.5;
+const SURGE_MAX = 3;
+const SURGE_STEP = 0.1;
+
 export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
   const [snapshot, setSnapshot] = useState<BaselineResponse | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [surgeMultiplier, setSurgeMultiplier] = useState(1);
+  const [surgeMultiplier, setSurgeMultiplier] = useState(SURGE_DEFAULT);
   const [facilityFilter, setFacilityFilter] = useState(staff.facility ?? "all");
   const [medicineFilter, setMedicineFilter] = useState("all");
   const [approvedActions, setApprovedActions] = useState<string[]>([]);
@@ -164,7 +170,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
       const baseline = (await response.json()) as BaselineResponse;
       setError(null);
       setSnapshot(baseline);
-      setSurgeMultiplier(1);
+      setSurgeMultiplier(SURGE_DEFAULT);
       setFacilityFilter(staff.facility ?? "all");
       setMedicineFilter("all");
       setApprovedActions([]);
@@ -179,7 +185,7 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
 
   return (
     <>
-      <Toaster position="top-right" duration={5000} />
+      <Toaster position="top-right" duration={TOAST_DURATION_MS} />
       <section aria-label="Network overview" className="band-dark bg-abyssal-ink text-paper">
         <div className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-12">
           <div className="grid gap-6 md:grid-cols-[1fr_auto_auto] md:items-end">
@@ -193,9 +199,9 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
                 aria-label="Surge Multiplier"
                 className="mt-3 w-full accent-bioluminescent-lime focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bioluminescent-lime"
                 type="range"
-                min="0.5"
-                max="3.0"
-                step="0.1"
+                min={SURGE_MIN}
+                max={SURGE_MAX}
+                step={SURGE_STEP}
                 value={surgeMultiplier}
                 onChange={(event) => setSurgeMultiplier(Number(event.target.value))}
               />

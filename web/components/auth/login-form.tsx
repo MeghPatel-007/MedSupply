@@ -8,6 +8,9 @@ import { DEMO_STAFF, type DemoStaff } from "@/lib/demo-staff";
 
 type Mode = "sign-in" | "sign-up";
 
+/** Better Auth's default minimum password length. */
+const MIN_PASSWORD_LENGTH = 8;
+
 function messageOf(error: unknown) {
   if (error instanceof Error && error.message) return error.message;
   return "Authentication failed. Check your email and password.";
@@ -100,7 +103,7 @@ export function LoginForm() {
             type="password"
             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
             required
-            minLength={8}
+            minLength={MIN_PASSWORD_LENGTH}
             className="mt-2 w-full rounded-button border border-lichen bg-paper px-3 py-2 text-body text-abyssal-ink"
           />
         </div>
