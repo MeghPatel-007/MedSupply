@@ -49,6 +49,26 @@ function cookiesOf(response: Response) {
     .join("; ");
 }
 
+/** Apply a response's Set-Cookie headers to a cookie header, like a browser jar. */
+function applySetCookies(cookie: string, response: Response) {
+  const jar = new Map<string, string>(
+    cookie
+      .split("; ")
+      .filter(Boolean)
+      .map((pair) => {
+        const [name, ...value] = pair.split("=");
+        return [name, value.join("=")] as [string, string];
+      }),
+  );
+  for (const header of response.headers.getSetCookie()) {
+    const [pair] = header.split(";");
+    const [name, ...value] = pair.split("=");
+    if (/max-age=0/i.test(header)) jar.delete(name);
+    else jar.set(name, value.join("="));
+  }
+  return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+}
+
 describe("better auth staff accounts", () => {
   it("seeds the coordinator and the three facility pharmacists", async () => {
     for (const staff of DEMO_STAFF) {
@@ -91,8 +111,20 @@ describe("better auth staff accounts", () => {
     });
     expect(signOut.status).toBe(200);
 
+    // Better Auth's signed cookie cache still verifies after sign-out, so the
+    // browser stops sending the session because this response expires it.
+    const cleared = signOut.headers
+      .getSetCookie()
+      .filter((value) => /max-age=0/i.test(value));
+    expect(cleared).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^better-auth\.session_token=;.*max-age=0/i),
+        expect.stringMatching(/^better-auth\.session_data=;.*max-age=0/i),
+      ]),
+    );
+
     const after = await context.auth.api.getSession({
-      headers: new Headers({ cookie }),
+      headers: new Headers({ cookie: applySetCookies(cookie, signOut) }),
     });
     expect(after).toBeNull();
   });
