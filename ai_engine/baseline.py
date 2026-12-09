@@ -23,19 +23,19 @@ from ai_engine.schemas import (
     Medicine,
 )
 
-FACILITIES = [
+FACILITIES: list[Facility] = [
     Facility(id="A", name="Facility A", has_cold_chain=True),
     Facility(id="B", name="Facility B", has_cold_chain=True),
     Facility(id="C", name="Facility C", has_cold_chain=False),
 ]
 
-MEDICINES = [
+MEDICINES: list[Medicine] = [
     Medicine(id="X", name="Medicine X", requires_cold_chain=False),
     Medicine(id="Y", name="Medicine Y", requires_cold_chain=True),
     Medicine(id="Z", name="Medicine Z", requires_cold_chain=False),
 ]
 
-INVENTORY = [
+INVENTORY: list[InventoryRecord] = [
     InventoryRecord(
         facility_id="A",
         medicine_id="X",
@@ -122,7 +122,7 @@ INVENTORY = [
     ),
 ]
 
-PARAMETERS = ForecastParameters()
+PARAMETERS: ForecastParameters = ForecastParameters()
 
 
 def baseline() -> BaselineResponse:

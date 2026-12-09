@@ -57,6 +57,7 @@ def build_forecasts(
     surge_multiplier: float,
     parameters: ForecastParameters,
 ) -> list[MedicineForecast]:
+    """FR-1 and FR-2: one forecast row per inventory record in the snapshot."""
     facilities = {facility.id: facility for facility in snapshot.facilities}
     medicines = {medicine.id: medicine for medicine in snapshot.medicines}
 
@@ -99,6 +100,7 @@ def build_forecasts(
 
 
 def summarize(snapshot: BaselineResponse, forecasts: list[MedicineForecast]) -> NetworkKpis:
+    """Headline counters across the network for the KPI band."""
     return NetworkKpis(
         facilities=len(snapshot.facilities),
         medicines=len(snapshot.medicines),
@@ -117,6 +119,7 @@ def summarize(snapshot: BaselineResponse, forecasts: list[MedicineForecast]) -> 
 
 
 def analyze(snapshot: BaselineResponse, surge_multiplier: float) -> AnalysisResponse:
+    """Run the stateless pipeline: forecast, redistribute, then procure."""
     forecasts = build_forecasts(snapshot, surge_multiplier, snapshot.parameters)
     transfers = plan_transfers(snapshot, forecasts, surge_multiplier)
     return AnalysisResponse(

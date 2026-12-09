@@ -4,8 +4,6 @@ Pure: reads a snapshot plus its forecasts and returns recommendations. Nothing
 here mutates inventory, because approvals are a later ticket (see ADR-0001).
 """
 
-from __future__ import annotations
-
 from ai_engine.explainer import transfer_explanation
 from ai_engine.fefo import draw_fefo
 from ai_engine.network import TRANSIT_DAYS

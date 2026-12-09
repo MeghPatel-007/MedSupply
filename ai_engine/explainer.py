@@ -13,8 +13,12 @@ from ai_engine.schemas import (
 )
 
 
+METRIC_PRECISION = 4
+
+
 def _round(value: float) -> float:
-    return round(float(value), 4)
+    """Round explanation metrics to a stable number of decimal places."""
+    return round(float(value), METRIC_PRECISION)
 
 
 def alert_explanation(forecast: MedicineForecast, surge_multiplier: float) -> Explanation:

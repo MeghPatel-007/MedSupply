@@ -1,7 +1,5 @@
 """FR-3 lateral transfer candidates and their deterministic ranking."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 
 from ai_engine.fefo import draw_fefo, usable_batches
@@ -36,6 +34,7 @@ def transfer_candidates(
     forecasts: list[MedicineForecast],
     records: dict[tuple[str, str], InventoryRecord],
 ) -> list[TransferCandidate]:
+    """Every donor/recipient pair that could move stock to a deficit recipient."""
     facilities = {facility.id: facility for facility in snapshot.facilities}
     index = {(row.facility_id, row.medicine_id): row for row in forecasts}
     parameters = snapshot.parameters

@@ -4,8 +4,6 @@ Pure: reads a snapshot plus its forecasts and transfer inflows, and returns
 supplier orders. Nothing here mutates inventory (see ADR-0001).
 """
 
-from __future__ import annotations
-
 from ai_engine.explainer import procurement_explanation
 from ai_engine.planning import (
     COMPARISON_TOLERANCE,
