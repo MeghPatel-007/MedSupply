@@ -41,4 +41,6 @@ These are documented design choices, not vulnerabilities:
 
 ## Secrets handling
 
-`BETTER_AUTH_SECRET`, `AUTH_DB_PATH`, and `AI_ENGINE_URL` stay in `.env` files or the host's environment. Never commit them. `.env` and `.env.*` are ignored; `.env.example` holds dummies only.
+`BETTER_AUTH_SECRET`, `AUTH_DB_PATH`, `AI_ENGINE_URL`, and `AI_ENGINE_TOKEN` stay in `.env` files or the host's environment. Never commit them. `.env` and `.env.*` are ignored; `.env.example` holds dummies only.
+
+The Render engine blueprint generates `AI_ENGINE_TOKEN` and requires it on `/baseline` and `/analyze`; `/health` remains public for health checks. Configure the same token in Vercel so the server-side BFF can call the engine. A missing token fails closed on Render.

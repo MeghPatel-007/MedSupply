@@ -266,8 +266,8 @@ The Next.js app and the Python engine deploy as two services. Both free tiers wo
 
 ### Engine on Render
 
-1. In Render, choose **New → Blueprint** and select this repository. `render.yaml` creates the `medsupply-engine` Python service on the free plan and health-checks `/health`.
-2. After the first build, copy the service URL, for example `https://medsupply-engine.onrender.com`.
+1. In Render, choose **New → Blueprint** and select this repository. `render.yaml` creates the `medsupply-engine` Python service on the free plan, generates an `AI_ENGINE_TOKEN`, requires it for data endpoints, and health-checks `/health`.
+2. After the first build, copy the service URL, for example `https://medsupply-engine.onrender.com`, and copy the generated `AI_ENGINE_TOKEN` from the Render environment settings.
 
 Render free instances sleep after 15 idle minutes, so the first request after a pause can take about a minute. The BFF routes allow 60 seconds for that wake-up. Starting the engine directly instead: build with `pip install -r requirements.txt`, start with `uvicorn ai_engine.main:app --host 0.0.0.0 --port $PORT`.
 
@@ -279,7 +279,10 @@ Render free instances sleep after 15 idle minutes, so the first request after a 
    - `BETTER_AUTH_SECRET`: a long random value.
    - `BETTER_AUTH_URL`: the Vercel deployment URL, for example `https://medsupply-rho.vercel.app`.
    - `AI_ENGINE_URL`: the Render service URL from above.
+   - `AI_ENGINE_TOKEN`: the exact generated token from the Render service.
 4. Deploy, open `/login`, and sign in with a demo account.
+
+The engine keeps `/health` public for Render probes. Direct `/baseline` and `/analyze` requests require the shared bearer token; the Next.js BFF adds it server-side. Rotate the token in both services together.
 
 Vercel functions can write only to `/tmp`, so each instance seeds its own SQLite file at `<tmp>/medsupply/auth.sqlite`. Better Auth's signed session cookie cache carries the staff session across instances, so a login stays valid when a request lands on a fresh instance. Each cold start re-runs the idempotent migrate-and-seed step.
 
@@ -295,7 +298,7 @@ docker run --rm -p 8080:8080 \
   medsupply
 ```
 
-The container runs Uvicorn on `127.0.0.1:8000` and the Next.js standalone server on `0.0.0.0:${PORT:-8080}`. `/health` proxies the Python readiness response; `/` serves the landing page. Run the repeatable smoke check with `sh scripts/smoke-container.sh`.
+The container runs Uvicorn on `127.0.0.1:8000` and the Next.js standalone server on `0.0.0.0:${PORT:-8080}`. `/health` proxies the Python readiness response; `/` serves the landing page. The engine token is optional on this private loopback connection. Run the repeatable smoke check with `sh scripts/smoke-container.sh`.
 
 ---
 

@@ -9,7 +9,11 @@ export async function fetchEngine(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  return fetch(`${ENGINE_URL}${path}`, { ...init, cache: "no-store" });
+  const headers = new Headers(init.headers);
+  const token = process.env.AI_ENGINE_TOKEN;
+  if (token) headers.set("authorization", `Bearer ${token}`);
+
+  return fetch(`${ENGINE_URL}${path}`, { ...init, headers, cache: "no-store" });
 }
 
 export function engineUnavailable(): Response {

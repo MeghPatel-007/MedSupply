@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as analyze } from "@/app/api/analyze/route";
 import { GET as baseline } from "@/app/api/baseline/route";
@@ -16,6 +16,7 @@ const snapshot = {
 describe("engine proxy routes", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
+    vi.stubEnv("AI_ENGINE_TOKEN", "test-engine-token");
     vi.mocked(requireStaffSession).mockResolvedValue({
       user: {
         id: "staff-coordinator",
@@ -26,6 +27,10 @@ describe("engine proxy routes", () => {
       },
       session: { id: "session-1", expiresAt: new Date("2027-01-01") },
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("proxies GET /api/baseline to the engine baseline endpoint", async () => {
@@ -43,6 +48,9 @@ describe("engine proxy routes", () => {
       "http://127.0.0.1:8000/baseline",
       expect.objectContaining({ cache: "no-store" }),
     );
+    expect(
+      new Headers(fetchMock.mock.calls[0][1]?.headers).get("authorization"),
+    ).toBe("Bearer test-engine-token");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(snapshot);
   });
