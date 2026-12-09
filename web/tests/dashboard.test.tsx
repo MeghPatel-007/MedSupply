@@ -82,6 +82,7 @@ describe("dashboard forecast view", () => {
       "Facility",
       "Medicine",
       "On hand",
+      "Pipeline Inventory",
       "Predicted daily demand",
       "Days of inventory",
       "Lead time",
