@@ -47,7 +47,7 @@ export function HeroLanding() {
 
       <section className="mx-auto w-full max-w-[1200px] px-6 pt-20 pb-28 sm:pt-28">
         <div className="motion-hero-lead">
-          <p className="label-mono text-graphite">Regional medicine supply intelligence</p>
+          <p className="label-mono text-paper/70">Regional medicine supply intelligence</p>
           <h1 className="mt-8 max-w-[900px] text-[58px] leading-[1.02] tracking-[-0.02em] sm:text-[89px] lg:text-[111px]">
             Predict the stockout. Move the medicine.
           </h1>
@@ -82,7 +82,7 @@ export function HeroLanding() {
           >
             {CAPABILITIES.map((capability) => (
               <li key={capability.index} className="bg-abyssal-ink p-8">
-                <p className="label-mono text-graphite">{capability.index}</p>
+                <p className="label-mono text-paper/70">{capability.index}</p>
                 <h2 className="mt-6 text-subheading text-paper">{capability.title}</h2>
                 <p className="mt-3 text-caption leading-[1.4] text-paper/70">
                   {capability.copy}
