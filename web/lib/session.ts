@@ -1,14 +1,8 @@
 import { ensureAuthReady } from "./auth";
-import type { FacilityId, StaffRole } from "./demo-staff";
+import type { StaffProfile } from "./demo-staff";
 
 export type StaffSession = {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: StaffRole;
-    facility: FacilityId | null;
-  };
+  user: StaffProfile;
   session: {
     id: string;
     expiresAt: Date;

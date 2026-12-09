@@ -8,7 +8,7 @@ import { ForecastTable } from "@/components/dashboard/forecast-table";
 import { KpiBentoRow } from "@/components/dashboard/kpi-bento-row";
 import { Recommendations } from "@/components/dashboard/recommendations";
 import { WorkspaceSettings } from "@/components/dashboard/workspace-settings";
-import type { FacilityId, StaffRole } from "@/lib/demo-staff";
+import type { StaffProfile } from "@/lib/demo-staff";
 import type {
   AnalysisResponse,
   BaselineResponse,
@@ -24,13 +24,7 @@ import { applyLateralTransfer, applyProcurementOrder } from "@/lib/workspace/sim
  * engine against the current snapshot; Reset Simulation restores its baseline.
  */
 type ForecastWorkspaceProps = {
-  staff: {
-    id: string;
-    name: string;
-    email: string;
-    role: StaffRole;
-    facility: FacilityId | null;
-  };
+  staff: StaffProfile;
   session: { id: string; expiresAt: string };
 };
 
@@ -74,6 +68,9 @@ export function ForecastWorkspace({ staff, session }: ForecastWorkspaceProps) {
     if (!snapshot) return;
     let cancelled = false;
 
+    // The filters are intentional re-run triggers, even though the request only
+    // carries the snapshot and surge multiplier: analysis always covers the full
+    // network and the view filters it afterwards.
     fetch("/api/analyze", {
       method: "POST",
       headers: { "content-type": "application/json" },

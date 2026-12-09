@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { formatMetric } from "@/lib/format";
 import type { InventoryRecord, MedicineForecast } from "@/lib/types";
+import { inventoryKey } from "@/lib/workspace/forecast-view";
 
 function statuses(row: MedicineForecast): StatusKind[] {
   const kinds: StatusKind[] = [];
@@ -27,7 +28,7 @@ export function ForecastTable({
 }) {
   const pipelineInventory = new Map(
     inventory.map((record) => [
-      `${record.facility_id}:${record.medicine_id}`,
+      inventoryKey(record.facility_id, record.medicine_id),
       record.pipeline_inventory,
     ]),
   );
@@ -77,7 +78,9 @@ export function ForecastTable({
                 </TableCell>
                 <TableCell className="metric-mono text-right text-body">
                   {formatMetric(
-                    pipelineInventory.get(`${row.facility_id}:${row.medicine_id}`) ?? 0,
+                    pipelineInventory.get(
+                      inventoryKey(row.facility_id, row.medicine_id),
+                    ) ?? 0,
                     1,
                   )}
                 </TableCell>

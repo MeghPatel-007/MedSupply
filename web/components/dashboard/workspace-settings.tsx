@@ -4,17 +4,11 @@ import { useEffect, useState } from "react";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { staffFacilityLabel, staffRoleLabel } from "@/lib/demo-staff";
-import type { FacilityId, StaffRole } from "@/lib/demo-staff";
+import type { StaffProfile } from "@/lib/demo-staff";
 import { authorizationScopeCopy } from "@/lib/workspace/approval";
 
 type WorkspaceSettingsProps = {
-  staff: {
-    id: string;
-    name: string;
-    email: string;
-    role: StaffRole;
-    facility: FacilityId | null;
-  };
+  staff: StaffProfile;
   session: { id: string; expiresAt: string };
   onResetSimulation: () => void;
   resetting: boolean;

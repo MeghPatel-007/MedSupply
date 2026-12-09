@@ -17,7 +17,7 @@ type CreateAuthOptions = {
 /** Signed cookie cache lifetime, matching the demo session expectation. */
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
-export function defaultDatabasePath() {
+export function defaultDatabasePath(): string {
   if (process.env.AUTH_DB_PATH) return process.env.AUTH_DB_PATH;
   // Vercel functions write only to /tmp. Sessions stay valid across instances
   // through the signed cookie cache configured below.
@@ -115,12 +115,12 @@ export async function migrateAndSeed({ auth, database }: AuthContext) {
 let context: AuthContext | null = null;
 let ready: Promise<AuthContext> | null = null;
 
-export function getAuthContext() {
+export function getAuthContext(): AuthContext {
   context ??= createAuth();
   return context;
 }
 
-export function ensureAuthReady() {
+export function ensureAuthReady(): Promise<AuthContext> {
   ready ??= (async () => {
     const current = getAuthContext();
     await migrateAndSeed(current);

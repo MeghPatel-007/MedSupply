@@ -1,6 +1,15 @@
 export type StaffRole = "regional_coordinator" | "facility_pharmacist";
 export type FacilityId = "A" | "B" | "C";
 
+/** Authenticated staff identity plus the scope used for approval policy. */
+export type StaffProfile = {
+  id: string;
+  name: string;
+  email: string;
+  role: StaffRole;
+  facility: FacilityId | null;
+};
+
 export type DemoStaff = {
   id: string;
   name: string;
@@ -51,12 +60,12 @@ export const DEMO_STAFF: readonly DemoStaff[] = [
   },
 ] as const;
 
-export function staffRoleLabel(role: string | null | undefined) {
+export function staffRoleLabel(role: StaffRole | null | undefined): string {
   return role === "regional_coordinator"
     ? "Regional Supply Coordinator"
     : "Facility Pharmacist";
 }
 
-export function staffFacilityLabel(facility: string | null | undefined) {
+export function staffFacilityLabel(facility: FacilityId | null | undefined): string {
   return facility ? `Facility ${facility}` : "All facilities";
 }

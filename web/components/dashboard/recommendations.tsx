@@ -1,6 +1,11 @@
 import { ArrowRightLeft, ShoppingCart } from "lucide-react";
 
-import type { AnalysisResponse, Explanation } from "@/lib/types";
+import type {
+  AnalysisResponse,
+  Explanation,
+  LateralTransfer,
+  ProcurementOrder,
+} from "@/lib/types";
 
 function ExplanationFields({ explanation }: { explanation: Explanation | null }) {
   return (
@@ -37,10 +42,10 @@ export function Recommendations({
   procurementRestriction,
 }: {
   analysis: AnalysisResponse;
-  onApproveTransfer: (transfer: AnalysisResponse["transfers"][number]) => void;
-  onApproveProcurement: (order: AnalysisResponse["procurement_orders"][number]) => void;
-  transferRestriction: (transfer: AnalysisResponse["transfers"][number]) => string | null;
-  procurementRestriction: (order: AnalysisResponse["procurement_orders"][number]) => string | null;
+  onApproveTransfer: (transfer: LateralTransfer) => void;
+  onApproveProcurement: (order: ProcurementOrder) => void;
+  transferRestriction: (transfer: LateralTransfer) => string | null;
+  procurementRestriction: (order: ProcurementOrder) => string | null;
 }) {
   const recommendations = [
     ...analysis.transfers.map((transfer) => ({

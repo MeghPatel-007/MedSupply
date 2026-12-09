@@ -3,7 +3,7 @@ import type { ForecastRow } from "@/lib/workspace/forecast-view";
 const PERCENT_SCALE = 100;
 const MIN_SCALE_DAYS = 1;
 
-function percent(value: number, max: number) {
+function percent(value: number, max: number): string {
   return `${(value / max) * PERCENT_SCALE}%`;
 }
 

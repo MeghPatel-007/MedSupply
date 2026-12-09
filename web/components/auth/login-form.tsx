@@ -11,7 +11,7 @@ type Mode = "sign-in" | "sign-up";
 /** Better Auth's default minimum password length. */
 const MIN_PASSWORD_LENGTH = 8;
 
-function messageOf(error: unknown) {
+function messageOf(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return "Authentication failed. Check your email and password.";
 }
