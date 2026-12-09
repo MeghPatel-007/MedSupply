@@ -3,6 +3,7 @@
 import numpy as np
 
 from ai_engine.explainer import alert_explanation
+from ai_engine.planning import days_of_inventory
 from ai_engine.procurement import plan_procurement
 from ai_engine.transfers import plan_transfers
 from ai_engine.schemas import (
@@ -19,11 +20,6 @@ from ai_engine.schemas import (
 def predicted_daily_demand(record: InventoryRecord, surge_multiplier: float) -> float:
     """FR-1: D_pred = D_recent * trend * SurgeMultiplier."""
     return float(record.avg_daily_demand * record.demand_trend * surge_multiplier)
-
-
-def days_of_inventory(on_hand: float, demand: float, epsilon: float) -> float:
-    """FR-1: DOI = I / max(D_pred, epsilon), so a silent facility never divides by zero."""
-    return float(on_hand / np.maximum(demand, epsilon))
 
 
 def project_batches(

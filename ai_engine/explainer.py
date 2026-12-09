@@ -4,6 +4,7 @@ Every alert, Lateral Transfer and Procurement Order leaves here with the same
 shape, so the dashboard never has to infer reasoning from numbers alone.
 """
 
+from ai_engine.planning import days_of_inventory
 from ai_engine.schemas import (
     Explanation,
     LateralTransfer,
@@ -14,11 +15,6 @@ from ai_engine.schemas import (
 
 def _round(value: float) -> float:
     return round(float(value), 4)
-
-
-def _days_of_inventory_after(units: float, demand: float, epsilon: float) -> float:
-    """Mirror FR-1 so a silent facility still reports finite days of inventory."""
-    return units / max(demand, epsilon)
 
 
 def alert_explanation(forecast: MedicineForecast, surge_multiplier: float) -> Explanation:
@@ -91,7 +87,7 @@ def transfer_explanation(
         f"{transfer.distance_km:.0f} km in {transfer.transit_days:.0f} day(s) prevents "
         f"{transfer.expiry_waste_prevented:.1f} units from expiring."
     )
-    days_of_inventory_after = _days_of_inventory_after(
+    days_of_inventory_after = days_of_inventory(
         recipient.on_hand + transfer.quantity, recipient.predicted_daily_demand, epsilon
     )
 
