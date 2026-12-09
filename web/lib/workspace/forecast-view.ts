@@ -26,6 +26,11 @@ export type ForecastView = {
   rows: ForecastRow[];
 };
 
+/** Stable key for one Facility/Medicine inventory pair. */
+export function inventoryKey(facilityId: string, medicineId: string): string {
+  return `${facilityId}:${medicineId}`;
+}
+
 export function deriveForecastView(
   analysis: AnalysisResponse,
   snapshot: BaselineResponse,
@@ -40,7 +45,7 @@ export function deriveForecastView(
   );
   const pipelineByKey = new Map(
     snapshot.inventory.map((record) => [
-      `${record.facility_id}:${record.medicine_id}`,
+      inventoryKey(record.facility_id, record.medicine_id),
       record.pipeline_inventory,
     ]),
   );
@@ -48,7 +53,7 @@ export function deriveForecastView(
     ...forecast,
     days_after_pipeline:
       (forecast.on_hand +
-        (pipelineByKey.get(`${forecast.facility_id}:${forecast.medicine_id}`) ?? 0)) /
+        (pipelineByKey.get(inventoryKey(forecast.facility_id, forecast.medicine_id)) ?? 0)) /
       Math.max(forecast.predicted_daily_demand, snapshot.parameters.epsilon),
   }));
 
