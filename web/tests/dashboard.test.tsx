@@ -166,4 +166,12 @@ describe("dashboard forecast view", () => {
 
     expect(screen.getByText(/loading forecast/i)).toHaveAttribute("role", "status");
   });
+
+  it("announces an engine failure instead of an empty dashboard", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("ECONNREFUSED")));
+
+    render(<ForecastWorkspace {...coordinatorProps} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/AI engine did not respond/i);
+  });
 });

@@ -58,6 +58,24 @@ describe("engine proxy routes", () => {
     expect(response.status).toBe(200);
   });
 
+  it("forwards engine validation failures with their status", async () => {
+    const detail = { detail: [{ msg: "Unknown facility_id" }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json(detail, { status: 422 })),
+    );
+    const request = new Request("http://localhost/api/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ surge_multiplier: 2, snapshot }),
+    });
+
+    const response = await analyze(request);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual(detail);
+  });
+
   it("rejects non-JSON requests without calling the engine", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

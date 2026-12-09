@@ -31,4 +31,16 @@ describe("sign out", () => {
     expect(mocks.signOut).toHaveBeenCalledOnce();
     expect(mocks.refresh).toHaveBeenCalledOnce();
   });
+
+  it("shows why sign out failed and re-enables the button", async () => {
+    mocks.signOut.mockRejectedValueOnce(new Error("network down"));
+
+    render(<SignOutButton />);
+    const button = screen.getByRole("button", { name: /sign out/i });
+    fireEvent.click(button);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("network down");
+    expect(button).not.toBeDisabled();
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
 });
