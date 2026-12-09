@@ -106,3 +106,26 @@ def test_batches_too_short_lived_for_transit_are_never_donated():
 
     assert transfer["batch_ids"] == ["B-X-02"]
     assert transfer["quantity"] == 20
+
+
+def test_transfer_below_one_usable_unit_is_not_recommended():
+    body = {
+        "snapshot": snapshot(
+            [
+                record(
+                    "A",
+                    "X",
+                    avg_daily_demand=10.0,
+                    batches=[("A-X-01", 0, 200)],
+                ),
+                record(
+                    "B",
+                    "X",
+                    avg_daily_demand=0.1,
+                    batches=[("B-X-01", 0.5, 150), ("B-X-02", 1, 3)],
+                ),
+            ]
+        )
+    }
+
+    assert transfers_for(body) == []

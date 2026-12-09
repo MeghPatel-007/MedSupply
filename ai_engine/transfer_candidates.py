@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from ai_engine.fefo import draw_fefo, usable_batches
+from ai_engine.fefo import draw_fefo
 from ai_engine.network import distance_between
 from ai_engine.planning import MIN_TRANSFER_UNITS, reorder_point
 from ai_engine.schemas import BaselineResponse, InventoryRecord, MedicineForecast
@@ -67,14 +67,15 @@ def transfer_candidates(
                 # FR-3 safety stock floor: only the surplus above S_safe may leave.
                 surplus = donor_row.on_hand - donor_row.safety_stock
                 record = records[(donor_id, medicine.id)]
-                eligible_units = sum(
-                    batch.quantity for batch in usable_batches(record, parameters.e_min_usable)
-                )
-                quantity = min(surplus, eligible_units, need)
+                quantity = min(surplus, need)
                 if quantity < MIN_TRANSFER_UNITS:
                     continue
 
                 draws = draw_fefo(record, quantity, parameters.e_min_usable)
+                quantity = sum(take for _, take in draws)
+                if quantity < MIN_TRANSFER_UNITS:
+                    continue
+
                 waste = waste_by_batch(donor_row)
                 candidates.append(
                     TransferCandidate(
