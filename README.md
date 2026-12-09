@@ -218,7 +218,9 @@ MedSupply/
 │   ├── network.py           # Road distances and transit days
 │   ├── planning.py          # Planning thresholds and Reorder Point
 │   ├── forecaster.py        # FR-1 demand, DOI, batch projection
-│   ├── transfers.py         # FR-3 candidate ranking and FEFO allocation
+│   ├── fefo.py              # First-Expired, First-Out batch draws
+│   ├── transfer_candidates.py # FR-3 donor/recipient candidates and ranking
+│   ├── transfers.py         # FR-3 greedy allocation of candidates
 │   ├── procurement.py       # FR-4 order sizing with transfer netting
 │   ├── explainer.py         # Structured Why / Affected / Outcome
 │   └── schemas.py           # Request and response contracts
