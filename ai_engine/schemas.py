@@ -1,6 +1,8 @@
 """Request and response contracts for the stateless AI engine."""
 
-from pydantic import BaseModel, Field
+from typing import Self
+
+from pydantic import BaseModel, Field, model_validator
 
 from ai_engine.config import (
     DEFAULT_BUFFER_DAYS,
@@ -62,6 +64,23 @@ class BaselineResponse(BaseModel):
     medicines: list[Medicine]
     inventory: list[InventoryRecord]
     parameters: ForecastParameters = Field(default_factory=ForecastParameters)
+
+    @model_validator(mode="after")
+    def _require_known_inventory_references(self) -> Self:
+        """Reject inventory rows that name an unknown or duplicated Facility/Medicine."""
+        facility_ids = {facility.id for facility in self.facilities}
+        medicine_ids = {medicine.id for medicine in self.medicines}
+        seen: set[tuple[str, str]] = set()
+        for record in self.inventory:
+            if record.facility_id not in facility_ids:
+                raise ValueError(f"Unknown facility_id: {record.facility_id!r}.")
+            if record.medicine_id not in medicine_ids:
+                raise ValueError(f"Unknown medicine_id: {record.medicine_id!r}.")
+            key = (record.facility_id, record.medicine_id)
+            if key in seen:
+                raise ValueError(f"Duplicate inventory record for {key}.")
+            seen.add(key)
+        return self
 
 
 class Explanation(BaseModel):

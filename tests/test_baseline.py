@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from ai_engine.baseline import baseline as build_baseline
 from ai_engine.main import app
 
 client = TestClient(app)
@@ -59,3 +60,14 @@ def test_baseline_exposes_forecast_parameters():
         "e_min_usable": 3.0,
         "epsilon": 0.01,
     }
+
+
+def test_baseline_returns_an_isolated_copy():
+    first = build_baseline()
+    first.inventory[0].batches[0].quantity = 999
+    first.facilities.clear()
+
+    fresh = build_baseline()
+
+    assert fresh.inventory[0].batches[0].quantity == 5
+    assert len(fresh.facilities) == 3

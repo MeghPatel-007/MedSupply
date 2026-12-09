@@ -126,10 +126,10 @@ PARAMETERS: ForecastParameters = ForecastParameters()
 
 
 def baseline() -> BaselineResponse:
-    """Return a fresh copy of the calibrated baseline snapshot."""
+    """Return an isolated copy of the calibrated baseline snapshot."""
     return BaselineResponse(
         facilities=FACILITIES,
         medicines=MEDICINES,
         inventory=INVENTORY,
         parameters=PARAMETERS,
-    )
+    ).model_copy(deep=True)

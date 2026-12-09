@@ -81,3 +81,26 @@ def test_ids_and_rank_fields_are_stable_across_calls():
     assert len({item["transfer_id"] for item in first["transfers"]}) == len(
         first["transfers"]
     )
+
+
+def test_unknown_inventory_facility_is_rejected():
+    body = snapshot([record("D", "X", batches=[("D-X-01", 10, 120)])])
+
+    response = client.post("/analyze", json={"snapshot": body})
+
+    assert response.status_code == 422
+    assert "Unknown facility_id" in response.text
+
+
+def test_duplicate_inventory_record_is_rejected():
+    body = snapshot(
+        [
+            record("A", "X", batches=[("A-X-01", 5, 120)]),
+            record("A", "X", batches=[("A-X-02", 5, 120)]),
+        ]
+    )
+
+    response = client.post("/analyze", json={"snapshot": body})
+
+    assert response.status_code == 422
+    assert "Duplicate inventory record" in response.text
